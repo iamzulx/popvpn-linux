@@ -1,0 +1,7 @@
+# live-w7-quiet 2026-12-20T10:57:55Z binary=986fbaab
+✔ connected  NL · Amsterdam · vless_reality · node 3699
+  proxy   SOCKS5 127.0.0.1:1085
+  exit    159.253.3.7 (Amsterdam, NL — AS30088 GTHost)
+  logs    /tmp/user/1000/opencode/w7state/xray.log
+  stop    Ctrl+C
+disconnected

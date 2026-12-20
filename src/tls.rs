@@ -107,6 +107,7 @@ where
 pub struct PinVerifier {
     pub pins: [[u8; 32]; 8],
     pub strict: bool,
+    pub verbose: bool,
     pub algs: rustls::crypto::WebPkiSupportedAlgorithms,
 }
 
@@ -185,8 +186,14 @@ impl PinVerifier {
         Self {
             pins: crate::constants::pins(),
             strict,
+            verbose: false,
             algs,
         }
+    }
+
+    pub fn with_verbose(mut self, verbose: bool) -> Self {
+        self.verbose = verbose;
+        self
     }
 
     pub fn check_chain(
@@ -239,7 +246,9 @@ impl ServerCertVerifier for PinVerifier {
     ) -> Result<ServerCertVerified, TlsError> {
         match self.check_validated_chain(end_entity, intermediates, server_name, now) {
             Ok(i) => {
-                eprintln!("[tls] SPKI pin matched + chain validated: pin[{}]", i + 1);
+                if self.verbose {
+                    eprintln!("[tls] SPKI pin matched + chain validated: pin[{}]", i + 1);
+                }
                 Ok(ServerCertVerified::assertion())
             }
             Err(reason) => {
@@ -281,7 +290,7 @@ impl ServerCertVerifier for PinVerifier {
 }
 
 /// Build a reqwest blocking client with the requested pin mode.
-pub fn build_http_client(pin_mode: PinMode) -> Result<reqwest::blocking::Client> {
+pub fn build_http_client(pin_mode: PinMode, verbose: bool) -> Result<reqwest::blocking::Client> {
     // Install ring provider globally so reqwest's default rustls path also works.
     let _ = rustls::crypto::ring::default_provider().install_default();
 
@@ -294,7 +303,9 @@ pub fn build_http_client(pin_mode: PinMode) -> Result<reqwest::blocking::Client>
         PinMode::NoPin => {}
         PinMode::Warn | PinMode::Strict => {
             let provider = Arc::new(rustls::crypto::ring::default_provider());
-            let verifier = Arc::new(PinVerifier::new(pin_mode == PinMode::Strict));
+            let verifier = Arc::new(
+                PinVerifier::new(pin_mode == PinMode::Strict).with_verbose(verbose),
+            );
             let cfg = rustls::ClientConfig::builder_with_provider(provider)
                 .with_safe_default_protocol_versions()
                 .context("rustls protocol versions")?

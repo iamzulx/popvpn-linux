@@ -1,8 +1,15 @@
-# PopVPN Linux CLI rebuild (`popvpn-cli`) — v1.0.0
+# PopVPN Linux CLI rebuild (`popvpn-cli`) — v1.0.1
 
-> **Release v1.0.0** — build: `packaging/build-dist.sh` → `../dist/popvpn-cli-1.0.0-linux-x86_64-static.tar.gz`
+> **Release v1.0.1** — build: `packaging/build-dist.sh` → `../dist/popvpn-cli-1.0.1-linux-x86_64-static.tar.gz`
 > (static musl `popvpn-cli` + static `xray` 26.10.31 + geoip/geosite + portable `pvpn` wrapper;
-> state defaults to `~/.local/state/popvpn`; xray is found next to the binary). Git: this repo, tag `v1.0.0`.
+> state defaults to `~/.local/state/popvpn`; xray is found next to the binary). Git: this repo, tag `v1.0.1`.
+>
+> **v1.0.1 = quiet connect UX** (operator feedback): default connect output is one clean summary
+> block (location · node, proxy, exit IP, log path); xray stdout/stderr goes to
+> `<state_dir>/xray.log` (truncated per connect); `--quiet`/`-q` = one line for scripts;
+> `--verbose`/`-v` = old behavior (inherited xray output + debug lines); Ctrl+C prints
+> `disconnected` after cleanup. The `pvpn` wrapper is quiet too (`PVPN_VERBOSE=1` restores
+> progress lines).
 
 Rust rebuild of the PopVPN Windows client (v1.1.6.9) protocol + configuration surface for Linux
 x86_64. Wave3 delivered the crypto/API/xray MVP; wave4 delivered the full official configuration
@@ -13,14 +20,17 @@ caches, and account command parity (OTP, evict-and-login, register, entitlements
 mutations).
 
 - **Source:** `rust/` (~11k LOC incl. tests)
-- **Binary:** `rust/target/release/popvpn-cli` = `rust/popvpn-cli`, 6,080,424 B, sha256
-  `45dd09351a848b29d8bb678ef2319b95cfec39d01dd683912744918da50306f3` (wave6)
-- **Build:** `cargo build --release -j2` (rustc 1.98.1, 2 cores)
-- **Tests:** `cargo test -j2` → **78/78 passed** (29 lib unit tests + 16 wave3 vectors in
-  `tests/vectors.rs` + 13 wave4 in `tests/wave4.rs` + 9 wave5 in `tests/wave5.rs` + 11 wave6
-  audit-fix regressions in `tests/wave6.rs`)
+- **Binary:** static musl `popvpn-cli` (built via `packaging/build-dist.sh`) = `rust/popvpn-cli`,
+  6,207,544 B, sha256 `986fbaab31b95acfad9953aaee75745fb8c02a4d0e5855ae4fa656a85a05c9f1` (wave7 / v1.0.1)
+- **Release archive:** `../dist/popvpn-cli-1.0.1-linux-x86_64-static.tar.gz` sha256
+  `971db689ae62b01c5cdc7569c3e2c720c6d528b53ebdc35f29d9ff849e45671b`
+- **Build:** `./packaging/build-dist.sh` (cargo release `-j2 --offline --target x86_64-unknown-linux-musl`)
+- **Tests:** `cargo test -j2 --offline` → **82/82 passed** (29 lib unit + 4 bin unit (wave7
+  summary/exit-info/CLI parse/log redirect) + 16 wave3 vectors `tests/vectors.rs` + 13 wave4
+  `tests/wave4.rs` + 9 wave5 `tests/wave5.rs` + 11 wave6 `tests/wave6.rs`)
 - **Xray-core:** `loot/data/tools/xray/xray` = Xray 26.10.31 (go1.27.3 linux/amd64)
-- **Live evidence:** wave6 `rust/evidence/live-w6-*`; earlier `live-w5-*` / `live-w4-*`,
+- **Live evidence:** wave7 `rust/evidence/live-w7-*` (quiet + verbose smoke); wave6
+  `rust/evidence/live-w6-*`; earlier `live-w5-*` / `live-w4-*`, `vuln/NOTES-exploit-wave7.md`,
   `vuln/NOTES-exploit-wave6.md`, `vuln/NOTES-exploit-wave5.md`, `vuln/NOTES-exploit-wave4.md`,
   audit `vuln/AUDIT-sast.md`, `vuln/AUDIT-devil.md`, resolutions `vuln/AUDIT-*-resolution.md`
 
@@ -86,6 +96,42 @@ rust/
                    managed raw-text envelope + schema2, killswitch/dns input validation)
   evidence/        live/resolve/update/diagnostics artifacts (wave4 + wave5)
 ```
+
+## 0a. Wave7 quiet connect UX (v1.0.1)
+
+Operator feedback: xray chatter flooded the terminal; a connect should just show the country
+and exit IP. Changes:
+
+- **xray output → `<state_dir>/xray.log`** (stdout+stderr redirected; truncated per connect,
+  appended on crash-restart/rollback). `--verbose` keeps inherited stdout/stderr.
+- **Default connect output = one summary block** after route verification (interim lines
+  `starting`, `SOCKS5 inbound`, `system DNS takeover`, `route verified`, preflight/failover/
+  lifecycle/feedback traces collected in memory and shown only under `--verbose`):
+
+  ```
+  ✔ connected  NL · Amsterdam · vless_reality · node 3699
+    proxy   SOCKS5 127.0.0.1:1085
+    exit    159.253.3.7 (Amsterdam, NL — AS30088 GTHost)
+    logs    /tmp/user/1000/opencode/w7state/xray.log
+    stop    Ctrl+C
+  ```
+
+  TUN mode proxy line: `TUN popvpn0 (kill switch on, DNS resolved)`. Non-live/dry sources skip
+  the exit line. `--quiet`/`-q` prints only the `✔ connected ...` line (with `· exit <ip>` when
+  available) for scripts. Ctrl+C (after cleanup) prints one line: `disconnected` (verbose keeps
+  old `xray exited cleanly`).
+- **Exit IP lookup** (`lookup_exit_ip`, best-effort ≤4 s total): SOCKS inbound uses
+  `curl -s --max-time 4 --socks5-hostname <listen> https://ipinfo.io/json`; TUN uses
+  `curl -s --max-time 4 https://ipinfo.io/json` (through the tunnel); fallback
+  `https://ipinfo.io/ip`. Parses `ip/city/country/org`; partial parse prints ip only; missing
+  curl/failure silently omits the line and never breaks connect.
+- **TLS pin log line** (`[tls] SPKI pin matched + chain validated`) is now gated on verbose
+  (`PinVerifier.verbose`) so default output stays clean; `--verbose` still shows it.
+- **Wrapper** `pvpn` is quiet by default (auto-login silent on success, no progress echoes);
+  `PVPN_VERBOSE=1` restores them.
+- **Tests**: `tests` in `src/main.rs` cover summary formatter (block/quiet/TUN/partial/dupe),
+  ipinfo parser, CLI `--quiet`/`-q`/`--verbose`/`-v` mode parse, and log-redirect truncation +
+  stdout/stderr capture (82/82 total).
 
 ## 0. Wave6 audit-fix summary (fixes from AUDIT-sast / AUDIT-devil)
 
@@ -281,6 +327,13 @@ config surface, Windows-UI-only and root-bound host features offline/unit verifi
 connect ... [--no-preflight] [--preflight-timeout MS] [--no-prefer-fallback]
             [--dns-mode auto|resolv|resolved|none] [--dns-dry-run]
             [--verify-route | --no-verify-route] [--no-crash-watchdog] [--no-failover]
+            [--quiet | -q | --verbose | -v]     # wave7: default summary block; quiet=1 line
+# wave7: xray logs -> <state_dir>/xray.log; default output:
+#   ✔ connected  NL · Amsterdam · vless_reality · node 3699
+#     proxy   SOCKS5 127.0.0.1:1080
+#     exit    159.253.3.7 (Amsterdam, NL — AS30088 GTHost)
+#     logs    ~/.local/state/popvpn/xray.log
+#     stop    Ctrl+C
 # probes / caches / dns / stats
 probe <host> <port> [--sni NAME] [--timeout MS] [--json]
 caches show | caches clear
@@ -304,8 +357,12 @@ Env vars: same as wave4 (`POPVPN_*`).
 
 | check | result |
 |---|---|
-| `cargo test -j2` | **78/78 passed** (29 lib unit + 16 vectors + 13 wave4 + 9 wave5 + 11 wave6) |
-| `cargo build --release -j2` | OK 2m04s → `rust/popvpn-cli` sha256 `45dd0935..06f3` (6,080,424 B) |
+| `cargo test -j2 --offline` | **82/82 passed** (29 lib unit + 4 bin unit + 16 vectors + 13 wave4 + 9 wave5 + 11 wave6) |
+| `./packaging/build-dist.sh` (wave7) | OK static musl → `rust/popvpn-cli` 6,207,544 B sha256 `986fbaab..c9f1`; dist tar sha256 `971db689..671b` |
+| wave7 live smoke (fresh state `/tmp/.../w7state`, socks `127.0.0.1:1085`, NL vless_reality, default) | clean 5-line summary: node 3699, exit `159.253.3.7` (Amsterdam, NL — AS30088 GTHost), xray chatter in `xray.log` (10 lines), curl via socks confirms `159.253.3.7`, SIGINT → `disconnected`, rc=0, no leftover xray; evidence `evidence/live-w7-quiet.txt`, `live-w7-exit-ip.txt` |
+| wave7 live `--verbose` smoke | old logs preserved: `[api]` requests/signatures, `[tls] pin[2]`, `starting ...`, `SOCKS5 inbound`, inherited xray lines, `route verified`, summary, `xray exited cleanly`; evidence `evidence/live-w7-verbose.txt` |
+| wave7 `--quiet` synthetic | single `✔ connected  vless_reality` + `disconnected`, xray.log created |
+| `cargo build --release -j2` (wave6) | OK → `rust/popvpn-cli` sha256 `45dd0935..06f3` (6,080,424 B) |
 | wave6 audit fixes (TLS real chain + 2-cert bypass reject, official null blob/ext key, encrypted-401 decrypt+refresh, refresh 503 vs 401, store nonce lock/atomic/corrupt/device-id, CLI flags/export/killswitch rules, managed raw-text envelope + schema2, killswitch/dns input validation, guard drop order) | 11 tests in `tests/wave6.rs` + 3 lib guard tests, all green |
 | resolve body official rules (strict omit, null excludes, preferred null) | test (wave5) |
 | fallback_configs typed parse/render/validate/order | test (wave5) |

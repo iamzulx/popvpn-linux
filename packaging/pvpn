@@ -30,8 +30,13 @@ logged_in() { "$CLI" status 2>/dev/null | grep -q 'logged_in=true'; }
 ensure_login() {
   load_creds
   if ! logged_in; then
-    echo "[pvpn] belum login -> login..." >&2
-    "$CLI" login >&2 || { echo "[pvpn] login gagal (cek kredensial / koneksi)" >&2; exit 1; }
+    local out
+    if ! out="$("$CLI" login 2>&1)"; then
+      echo "[pvpn] login gagal (cek kredensial / koneksi)" >&2
+      echo "$out" >&2
+      exit 1
+    fi
+    if [ -n "${PVPN_VERBOSE:-}" ]; then echo "$out" >&2; fi
   fi
 }
 usage() {
@@ -66,13 +71,17 @@ do_connect() {
     [ "$(id -u)" = 0 ] || { echo "[pvpn] --tun butuh root: sudo $0 --tun ${loc}" >&2; exit 1; }
     args=(connect --tun --location "$loc" --kill-switch --dns-mode resolved --allow-lan)
     [ -n "$mode" ] && args+=(--mode "$mode") || args+=(--protocol vless_reality)
-    echo "[pvpn] TUN popvpn0 -> $loc${mode:+ (mode=$mode)} — Ctrl+C untuk disconnect" >&2
+    if [ -n "${PVPN_VERBOSE:-}" ]; then
+      echo "[pvpn] TUN popvpn0 -> $loc${mode:+ (mode=$mode)} — Ctrl+C untuk disconnect" >&2
+    fi
   else
     args=(connect --socks "$SOCKS_ADDR" --location "$loc")
     [ -n "$mode" ] && args+=(--mode "$mode") || args+=(--protocol vless_reality)
-    echo "[pvpn] SOCKS $SOCKS_ADDR -> $loc${mode:+ (mode=$mode)} — Ctrl+C untuk disconnect" >&2
+    if [ -n "${PVPN_VERBOSE:-}" ]; then
+      echo "[pvpn] SOCKS $SOCKS_ADDR -> $loc${mode:+ (mode=$mode)} — Ctrl+C untuk disconnect" >&2
+      echo "[pvpn] cek: curl --socks5-hostname $SOCKS_ADDR https://ipinfo.io/json   (atau: pvpn ip)" >&2
+    fi
   fi
-  echo "[pvpn] cek: curl --socks5-hostname $SOCKS_ADDR https://ipinfo.io/json   (atau: pvpn ip)" >&2
   exec "$CLI" "${args[@]}" "${extra[@]}"
 }
 

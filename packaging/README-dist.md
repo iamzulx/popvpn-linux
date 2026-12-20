@@ -25,13 +25,25 @@ cp popvpn-account.txt.example popvpn-account.txt   # edit: email + password (opt
 ./pvpn                                             # login otomatis + connect SOCKS 127.0.0.1:1080
 ```
 
-Then in another terminal: `curl --socks5-hostname 127.0.0.1:1080 https://ipinfo.io/json`
-or just `./pvpn ip`. Ctrl+C = clean disconnect.
+On connect you get one clean summary (location, node, proxy, exit IP, log path):
+
+```
+✔ connected  NL · Amsterdam · vless_reality · node 2988
+  proxy   SOCKS5 127.0.0.1:1080
+  exit    151.245.213.121 (Amsterdam, NL — DigitalOcean)
+  logs    ~/.local/state/popvpn/xray.log
+  stop    Ctrl+C
+```
+
+Xray chatter goes to `<state_dir>/xray.log` (truncated per connect). `--quiet`/`-q` prints
+one line only (for scripts), `--verbose`/`-v` streams xray + debug logs to the terminal.
+Ctrl+C prints `disconnected` and cleans up.
 
 ## pvpn wrapper
 
 ```
 pvpn                    connect via SOCKS 127.0.0.1:1080 (default: NL, vless_reality)
+PVPN_VERBOSE=1 pvpn     also show wrapper progress lines (default is quiet)
 pvpn <LOC> [MODE]       e.g. pvpn US:Chicago speed · pvpn NL stealth
 sudo pvpn --tun <LOC>   full tunnel popvpn0 + killswitch + DNS takeover (root)
 pvpn login | status | servers | logout | ip | help

@@ -304,7 +304,7 @@ fn decrypt_response_envelope(
 
 impl ApiClient {
     pub fn new(cfg: ApiConfig) -> anyhow::Result<Self> {
-        let http = tls::build_http_client(cfg.pin_mode)?;
+        let http = tls::build_http_client(cfg.pin_mode, cfg.verbose)?;
         let store = match &cfg.state_dir {
             Some(d) => Store::open(d.clone())?,
             None => Store::open_default()?,

@@ -1,0 +1,32 @@
+# live-w7-verbose 2026-12-20T10:58:17Z binary=986fbaab
+[api] -> POST https://api.popvpn.app/api/v2/connect/resolve (auth_req=true, enc=true)
+[api] signed canonical="POST\n/api/v2/connect/resolve\n\n1797764298\n9\nwin-99374bfca89831ebc8109467f981a251\n5e3db6ec7107fa86f282cc6f7c8c58159a1c60f2cea263d63067b7ec61b6f8dd" -> sig=e1ada4ecd9526cd322bfdb968b0482e4ec72315a8fce29bc114cfea74fe08c53
+[tls] SPKI pin matched + chain validated: pin[2]
+[api] <- 200 https://api.popvpn.app/api/v2/connect/resolve (1642 bytes)
+starting /home/imzx/engagements/popvpn/loot/data/tools/xray/xray run -c /tmp/user/1000/opencode/w7state/xray-config.json (source=v2:loc=NL:transport=vless_reality, transport=vless_reality)
+SOCKS5 inbound: 127.0.0.1:1085
+Xray 26.10.31 (Xray, Penetrates Everything.) a4a3dff (go1.27.3 linux/amd64)
+A unified platform for anti-censorship.
+2026/12/20 17:58:19.384910 [Info] infra/conf/serial: Reading config: &{Name:/tmp/user/1000/opencode/w7state/xray-config.json Format:json}
+2026/12/20 17:58:19.404642 [Warning] common/errors: The feature VMess (with no Forward Secrecy, etc.) is deprecated, not recommended for using and might be removed. Please migrate to VLESS Encryption as soon as possible.
+2026/12/20 17:58:19.405243 [Warning] common/errors: This feature "nonIPQuery" and "blockTypes" is deprecated, will be removed soon and being migrated to "rules". Please update your config(s) according to release note and documentation before removal.
+2026/12/20 17:58:19.583391 [Warning] core: Xray 26.10.31 started
+2026/12/20 17:58:19.817679 from 127.0.0.1:43863 accepted udp:8.8.8.8:53 [dns-probe-in -> dns-out]
+2026/12/20 17:58:19.821184 from DNS accepted https://1.1.1.1/dns-query [xray.system.5f2b11ec-0f41-4e9a-85fc-4dd51e51c9fc >> proxy]
+2026/12/20 17:58:20.873747 from 127.0.0.1:48670 accepted tcp:1.1.1.1:443 [probe-in -> proxy]
+route verified: dns ok; tls/443 ok (1724 ms)
+[api] -> POST https://api.popvpn.app/api/v2/connect/feedback (auth_req=true, enc=true)
+[api] signed canonical="POST\n/api/v2/connect/feedback\n\n1797764301\n10\nwin-99374bfca89831ebc8109467f981a251\n1ecdfd7636b9c9f265adec856666c063657451b7022d09a76113ceb8a2820474" -> sig=2205d2d944ec58be65e6a9d258a0cbdc4b67019e38a36b031653fe0361213e5d
+[api] <- 200 https://api.popvpn.app/api/v2/connect/feedback (146 bytes)
+2026/12/20 17:58:22.152495 from tcp:127.0.0.1:48648 accepted tcp:ipinfo.io:443 [socks-in -> proxy]
+✔ connected  NL · Amsterdam · vless_reality · node 3699
+  proxy   SOCKS5 127.0.0.1:1085
+  exit    159.253.3.7 (Amsterdam, NL — AS30088 GTHost)
+  stop    Ctrl+C
+[api] -> POST https://api.popvpn.app/api/v1/tunnel/connect (auth_req=true, enc=true)
+[api] signed canonical="POST\n/api/v1/tunnel/connect\n\n1797764303\n11\nwin-99374bfca89831ebc8109467f981a251\nedfc1c81b95562861cb9dde295b2d4a9f726fd9eb8e4dc09fe9b81c78dc2e177" -> sig=d728d16be6d7eed4c417624f943add05c4edc5e34d902bb363d624839b26cced
+[api] <- 200 https://api.popvpn.app/api/v1/tunnel/connect (202 bytes)
+[api] -> POST https://api.popvpn.app/api/v1/tunnel/disconnect (auth_req=true, enc=true)
+[api] signed canonical="POST\n/api/v1/tunnel/disconnect\n\n1797764305\n12\nwin-99374bfca89831ebc8109467f981a251\nf01225b30bd762363eba4c24c9babac8c7e17ecc41250482572f33defec70923" -> sig=4966607cfd73cc4f05beb984b2e52caa804e1a6b9998a37850125a3d95bf19ee
+[api] <- 200 https://api.popvpn.app/api/v1/tunnel/disconnect (86 bytes)
+xray exited cleanly

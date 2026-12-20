@@ -11,6 +11,11 @@ SELF="$(readlink -f "$0")"
 DIR="$(dirname "$SELF")"
 CLI="${POPVPN_CLI:-$DIR/popvpn-cli}"
 export POPVPN_XRAY="${POPVPN_XRAY:-$DIR/xray}"
+# When run via sudo (root), keep the invoking user's state dir so the session matches.
+if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ]; then
+  SUDO_HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
+  export POPVPN_STATE_DIR="${POPVPN_STATE_DIR:-$SUDO_HOME/.local/state/popvpn}"
+fi
 SOCKS_ADDR="${PVPN_SOCKS:-127.0.0.1:1080}"
 CREDS="${POPVPN_CREDS:-$DIR/popvpn-account.txt}"
 

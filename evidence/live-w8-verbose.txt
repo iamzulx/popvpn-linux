@@ -1,0 +1,44 @@
+# live-w8-verbose 2026-12-20T11:56:05Z binary=abec6065 socks=127.0.0.1:1087 state=/tmp/user/1000/opencode/w8state
+# cmd: popvpn-cli --state-dir /tmp/user/1000/opencode/w8state connect --socks 127.0.0.1:1087 --location NL --protocol vless_reality --verbose
+--- curl exit IP ---
+151.245.213.121
+--- SIGINT ---
+--- stdout ---
+starting /home/imzx/engagements/popvpn/loot/data/tools/xray/xray run -c /tmp/user/1000/opencode/w8state/xray-config.json (source=v2:loc=NL:transport=vless_reality, transport=vless_reality)
+SOCKS5 inbound: 127.0.0.1:1087
+Xray 26.10.31 (Xray, Penetrates Everything.) a4a3dff (go1.27.3 linux/amd64)
+A unified platform for anti-censorship.
+2026/12/20 18:56:05.969585 [Info] infra/conf/serial: Reading config: &{Name:/tmp/user/1000/opencode/w8state/xray-config.json Format:json}
+2026/12/20 18:56:05.982966 [Warning] common/errors: This feature "nonIPQuery" and "blockTypes" is deprecated, will be removed soon and being migrated to "rules". Please update your config(s) according to release note and documentation before removal.
+2026/12/20 18:56:06.154209 [Warning] core: Xray 26.10.31 started
+2026/12/20 18:56:06.420823 from 127.0.0.1:39958 accepted udp:8.8.8.8:53 [dns-probe-in -> dns-out]
+2026/12/20 18:56:06.422218 from DNS accepted https://1.1.1.1/dns-query [xray.system.6162e6fd-8ff5-4104-be66-19f43c45c034 >> proxy]
+2026/12/20 18:56:07.560188 from 127.0.0.1:42646 accepted tcp:1.1.1.1:443 [probe-in -> proxy]
+route verified: dns ok; tls/443 ok (1844 ms)
+2026/12/20 18:56:08.793019 from tcp:127.0.0.1:33628 accepted tcp:ipinfo.io:443 [socks-in -> proxy]
+✔ connected  NL · Amsterdam · vless_reality · node 2988
+  proxy   SOCKS5 127.0.0.1:1087
+  exit    151.245.213.121 (Amsterdam, NL — AS393406 DigitalOcean, LLC)
+  stop    Ctrl+C
+2026/12/20 18:56:10.532841 from tcp:127.0.0.1:33640 accepted tcp:ipinfo.io:443 [socks-in -> proxy]
+2026/12/20 18:56:11.653013 from tcp:127.0.0.1:33646 accepted tcp:ipinfo.io:443 [socks-in -> proxy]
+2026/12/20 18:56:12.774513 from tcp:127.0.0.1:46288 accepted tcp:ipinfo.io:443 [socks-in -> proxy]
+xray exited cleanly
+--- stderr ---
+[api] -> POST https://api.popvpn.app/api/v2/connect/resolve (auth_req=true, enc=true)
+[api] signed canonical="POST\n/api/v2/connect/resolve\n\n1797767765\n9\nwin-99374bfca89831ebc8109467f981a251\n5e3db6ec7107fa86f282cc6f7c8c58159a1c60f2cea263d63067b7ec61b6f8dd" -> sig=262165417634c9c3e24cd792c2de73d137fceb46ec5da5a0fa4e1901b1aadcd4
+[tls] SPKI pin matched + chain validated: pin[2]
+[api] <- 200 https://api.popvpn.app/api/v2/connect/resolve (1218 bytes)
+[api] -> POST https://api.popvpn.app/api/v2/connect/feedback (auth_req=true, enc=true)
+[api] signed canonical="POST\n/api/v2/connect/feedback\n\n1797767768\n10\nwin-99374bfca89831ebc8109467f981a251\n177f8ba42532b0432e54c41d310aec8f6481a59651d985b552d6958a8a73e07f" -> sig=c2a59e4a9a814afa7b89898baf0726b44656dbc6130f11ef6b5835485b601877
+[api] <- 200 https://api.popvpn.app/api/v2/connect/feedback (146 bytes)
+[api] -> POST https://api.popvpn.app/api/v1/tunnel/connect (auth_req=true, enc=true)
+[api] signed canonical="POST\n/api/v1/tunnel/connect\n\n1797767769\n11\nwin-99374bfca89831ebc8109467f981a251\n3a84c221dc92af5bb79eabb3002c45b9b23edab2134dd831d80120cab390721b" -> sig=6469c0bd14f5659ea8aaa02556e5e1fe5dafd1d2229c18df3806e21a6effe3b3
+[api] <- 200 https://api.popvpn.app/api/v1/tunnel/connect (202 bytes)
+[api] -> POST https://api.popvpn.app/api/v1/tunnel/disconnect (auth_req=true, enc=true)
+[api] signed canonical="POST\n/api/v1/tunnel/disconnect\n\n1797767775\n12\nwin-99374bfca89831ebc8109467f981a251\nf01225b30bd762363eba4c24c9babac8c7e17ecc41250482572f33defec70923" -> sig=1bdcd1cc467487020b81128d7666525efcaf4663ef7a12cca8aa6d9db24737be
+[api] <- 200 https://api.popvpn.app/api/v1/tunnel/disconnect (86 bytes)
+--- rc=0 ---
+--- line counts: stdout=20 stderr=13 ---
+--- xray.log perms=600 bytes=1288 lines=12 ---
+--- leftover w8 xray procs ---

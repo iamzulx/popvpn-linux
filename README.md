@@ -1,8 +1,18 @@
-# PopVPN Linux CLI rebuild (`popvpn-cli`) — v1.0.1
+# PopVPN Linux CLI rebuild (`popvpn-cli`) — v1.0.2
 
-> **Release v1.0.1** — build: `packaging/build-dist.sh` → `../dist/popvpn-cli-1.0.1-linux-x86_64-static.tar.gz`
+> **Release v1.0.2** — build: `packaging/build-dist.sh` → `../dist/popvpn-cli-1.0.2-linux-x86_64-static.tar.gz`
 > (static musl `popvpn-cli` + static `xray` 26.10.31 + geoip/geosite + portable `pvpn` wrapper;
-> state defaults to `~/.local/state/popvpn`; xray is found next to the binary). Git: this repo, tag `v1.0.1`.
+> state defaults to `~/.local/state/popvpn`; xray is found next to the binary). Git: this repo, tag `v1.0.2`.
+>
+> **v1.0.2 = re-audit polish** (AUDIT2-sast + AUDIT2-devil, no high/critical): `xray.log`
+> created 0600 and tightened on existing files; log-open failure degrades to null output
+> instead of aborting connect; server-controlled summary strings sanitized (ANSI/control
+> chars stripped) and exit IP strictly validated as `IpAddr`; TUN exit probe uses
+> `--noproxy '*'`; `--quiet` is truly one line (no `disconnected`) while default still prints
+> `disconnected`; final connect failure prints one concise stderr reason even in default/quiet;
+> summary transport shows the actually verified candidate (`cand_tk`); TUN proxy line reflects
+> real kill-switch/DNS state; `pvpn` `PVPN_VERBOSE=1` only + `PVPN_SOCKS` documented + pipefail
+> fix; `--help` default state dir corrected. Tests 86/86.
 >
 > **v1.0.1 = quiet connect UX** (operator feedback): default connect output is one clean summary
 > block (location · node, proxy, exit IP, log path); xray stdout/stderr goes to
@@ -21,15 +31,17 @@ mutations).
 
 - **Source:** `rust/` (~11k LOC incl. tests)
 - **Binary:** static musl `popvpn-cli` (built via `packaging/build-dist.sh`) = `rust/popvpn-cli`,
-  6,207,544 B, sha256 `986fbaab31b95acfad9953aaee75745fb8c02a4d0e5855ae4fa656a85a05c9f1` (wave7 / v1.0.1)
-- **Release archive:** `../dist/popvpn-cli-1.0.1-linux-x86_64-static.tar.gz` sha256
-  `971db689ae62b01c5cdc7569c3e2c720c6d528b53ebdc35f29d9ff849e45671b`
+  6,211,640 B, sha256 `abec6065b4fd39f93239fcdca9f64e5e5ae34fd5819269c1c4b287484fc9328d` (wave8 / v1.0.2)
+- **Release archive:** `../dist/popvpn-cli-1.0.2-linux-x86_64-static.tar.gz` sha256
+  `a73855334098a91428a442104bbda67dd4edc2e384d36a81491423fd2c5627d9`
 - **Build:** `./packaging/build-dist.sh` (cargo release `-j2 --offline --target x86_64-unknown-linux-musl`)
-- **Tests:** `cargo test -j2 --offline` → **82/82 passed** (29 lib unit + 4 bin unit (wave7
-  summary/exit-info/CLI parse/log redirect) + 16 wave3 vectors `tests/vectors.rs` + 13 wave4
-  `tests/wave4.rs` + 9 wave5 `tests/wave5.rs` + 11 wave6 `tests/wave6.rs`)
+- **Tests:** `cargo test -j2 --offline` → **86/86 passed** (29 lib unit + 8 bin unit (wave7
+  summary/exit-info/CLI parse/log redirect + wave8 sanitize/IP validation/quiet gating/log
+  perms+degrade) + 16 wave3 vectors `tests/vectors.rs` + 13 wave4 `tests/wave4.rs` + 9 wave5
+  `tests/wave5.rs` + 11 wave6 `tests/wave6.rs`)
 - **Xray-core:** `loot/data/tools/xray/xray` = Xray 26.10.31 (go1.27.3 linux/amd64)
-- **Live evidence:** wave7 `rust/evidence/live-w7-*` (quiet + verbose smoke); wave6
+- **Live evidence:** wave8 `rust/evidence/live-w8-*` (default/quiet/verbose smoke + exit IP +
+  login/logout); wave7 `rust/evidence/live-w7-*`; wave6
   `rust/evidence/live-w6-*`; earlier `live-w5-*` / `live-w4-*`, `vuln/NOTES-exploit-wave7.md`,
   `vuln/NOTES-exploit-wave6.md`, `vuln/NOTES-exploit-wave5.md`, `vuln/NOTES-exploit-wave4.md`,
   audit `vuln/AUDIT-sast.md`, `vuln/AUDIT-devil.md`, resolutions `vuln/AUDIT-*-resolution.md`
@@ -97,13 +109,16 @@ rust/
   evidence/        live/resolve/update/diagnostics artifacts (wave4 + wave5)
 ```
 
-## 0a. Wave7 quiet connect UX (v1.0.1)
+## 0a. Wave7 quiet connect UX (v1.0.1, hardened v1.0.2)
 
 Operator feedback: xray chatter flooded the terminal; a connect should just show the country
 and exit IP. Changes:
 
-- **xray output → `<state_dir>/xray.log`** (stdout+stderr redirected; truncated per connect,
-  appended on crash-restart/rollback). `--verbose` keeps inherited stdout/stderr.
+- **xray output → `<state_dir>/xray.log`** (stdout+stderr redirected; created mode `0600`
+  and existing log tightened to `0600`; truncated per connect, appended within the same
+  connect on candidate failover as well as crash-restart/rollback; if the log cannot be
+  opened connect continues with xray output discarded). `--verbose` keeps inherited
+  stdout/stderr.
 - **Default connect output = one summary block** after route verification (interim lines
   `starting`, `SOCKS5 inbound`, `system DNS takeover`, `route verified`, preflight/failover/
   lifecycle/feedback traces collected in memory and shown only under `--verbose`):
@@ -116,22 +131,33 @@ and exit IP. Changes:
     stop    Ctrl+C
   ```
 
-  TUN mode proxy line: `TUN popvpn0 (kill switch on, DNS resolved)`. Non-live/dry sources skip
-  the exit line. `--quiet`/`-q` prints only the `✔ connected ...` line (with `· exit <ip>` when
-  available) for scripts. Ctrl+C (after cleanup) prints one line: `disconnected` (verbose keeps
-  old `xray exited cleanly`).
+  TUN mode proxy line reflects actually applied flags (e.g. `TUN popvpn0 (kill switch on,
+  DNS takeover resolved)`; shows `kill switch off` / `DNS takeover off` / `DNS takeover failed`
+  when applicable; live TUN needs root). Non-live/dry sources skip the exit line. `--quiet`/`-q`
+  prints only the `✔ connected ...` line (with `· exit <ip>` when available) — exactly one line
+  total, no `disconnected` after Ctrl+C. Default mode Ctrl+C (after cleanup) prints one line:
+  `disconnected` (verbose keeps old `xray exited cleanly`). Summary transport is the actually
+  verified candidate's transport (`cand_tk`), even after candidate failover. A failed connect
+  prints one concise line to stderr in all modes:
+  `error: unable to establish a verified encrypted route (last: <detail>)`.
 - **Exit IP lookup** (`lookup_exit_ip`, best-effort ≤4 s total): SOCKS inbound uses
-  `curl -s --max-time 4 --socks5-hostname <listen> https://ipinfo.io/json`; TUN uses
-  `curl -s --max-time 4 https://ipinfo.io/json` (through the tunnel); fallback
-  `https://ipinfo.io/ip`. Parses `ip/city/country/org`; partial parse prints ip only; missing
-  curl/failure silently omits the line and never breaks connect.
+  `curl -fs --max-time 4 --socks5-hostname <listen> https://ipinfo.io/json`; TUN uses
+  `curl -fs --max-time 4 --noproxy '*' https://ipinfo.io/json` (follows the tunnel, ignores
+  env proxy); fallback `https://ipinfo.io/ip` (accepted only if the line parses as `IpAddr`,
+  so HTML/garbage is rejected). Parses `ip/city/country/org`; `ip` must parse as `IpAddr`;
+  `city/country/org/transport` are sanitized (ANSI escapes + control/newline stripped, length
+  capped); partial parse prints ip only; missing curl/failure silently omits the line and
+  never breaks connect.
 - **TLS pin log line** (`[tls] SPKI pin matched + chain validated`) is now gated on verbose
   (`PinVerifier.verbose`) so default output stays clean; `--verbose` still shows it.
 - **Wrapper** `pvpn` is quiet by default (auto-login silent on success, no progress echoes);
-  `PVPN_VERBOSE=1` restores them.
+  `PVPN_VERBOSE=1` (exact value `1`) restores them; `PVPN_SOCKS` overrides the listen address;
+  `logged_in` status capture avoids a pipefail/SIGPIPE false negative.
 - **Tests**: `tests` in `src/main.rs` cover summary formatter (block/quiet/TUN/partial/dupe),
-  ipinfo parser, CLI `--quiet`/`-q`/`--verbose`/`-v` mode parse, and log-redirect truncation +
-  stdout/stderr capture (82/82 total).
+  ipinfo parser, CLI `--quiet`/`-q`/`--verbose`/`-v` mode parse, log-redirect truncation +
+  stdout/stderr capture, sanitize (ANSI/OSC/control/newline), strict IP validation
+  (HTML/garbage reject), quiet shutdown/rollback/failure-line gating, TUN proxy label, and
+  0600 perms + open-failure degrade (86/86 total).
 
 ## 0. Wave6 audit-fix summary (fixes from AUDIT-sast / AUDIT-devil)
 
@@ -357,11 +383,12 @@ Env vars: same as wave4 (`POPVPN_*`).
 
 | check | result |
 |---|---|
-| `cargo test -j2 --offline` | **82/82 passed** (29 lib unit + 4 bin unit + 16 vectors + 13 wave4 + 9 wave5 + 11 wave6) |
-| `./packaging/build-dist.sh` (wave7) | OK static musl → `rust/popvpn-cli` 6,207,544 B sha256 `986fbaab..c9f1`; dist tar sha256 `971db689..671b` |
+| `cargo test -j2 --offline` | **86/86 passed** (29 lib unit + 8 bin unit + 16 vectors + 13 wave4 + 9 wave5 + 11 wave6) |
+| `./packaging/build-dist.sh` (wave8) | OK static musl → `rust/popvpn-cli` 6,211,640 B sha256 `abec6065..328d`; dist tar sha256 `a7385533..627d9` |
 | wave7 live smoke (fresh state `/tmp/.../w7state`, socks `127.0.0.1:1085`, NL vless_reality, default) | clean 5-line summary: node 3699, exit `159.253.3.7` (Amsterdam, NL — AS30088 GTHost), xray chatter in `xray.log` (10 lines), curl via socks confirms `159.253.3.7`, SIGINT → `disconnected`, rc=0, no leftover xray; evidence `evidence/live-w7-quiet.txt`, `live-w7-exit-ip.txt` |
 | wave7 live `--verbose` smoke | old logs preserved: `[api]` requests/signatures, `[tls] pin[2]`, `starting ...`, `SOCKS5 inbound`, inherited xray lines, `route verified`, summary, `xray exited cleanly`; evidence `evidence/live-w7-verbose.txt` |
-| wave7 `--quiet` synthetic | single `✔ connected  vless_reality` + `disconnected`, xray.log created |
+| wave8 live smoke (fresh state `/tmp/.../w8state`, socks `127.0.0.1:1087`, NL vless_reality) | default clean 6-line stdout (5-line summary + `disconnected`), stderr empty, exit IP == curl via socks, xray.log mode 600, SIGINT rc=0, no leftover; `--quiet` exactly 1 line/no `disconnected`; `--verbose` full logs preserved + `xray exited cleanly`; evidence `evidence/live-w8-*` |
+| `--quiet` synthetic (wave7) | single `✔ connected  vless_reality` (+ no `disconnected` in v1.0.2) |
 | `cargo build --release -j2` (wave6) | OK → `rust/popvpn-cli` sha256 `45dd0935..06f3` (6,080,424 B) |
 | wave6 audit fixes (TLS real chain + 2-cert bypass reject, official null blob/ext key, encrypted-401 decrypt+refresh, refresh 503 vs 401, store nonce lock/atomic/corrupt/device-id, CLI flags/export/killswitch rules, managed raw-text envelope + schema2, killswitch/dns input validation, guard drop order) | 11 tests in `tests/wave6.rs` + 3 lib guard tests, all green |
 | resolve body official rules (strict omit, null excludes, preferred null) | test (wave5) |

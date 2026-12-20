@@ -26,7 +26,11 @@ load_creds() {
     export POPVPN_EMAIL POPVPN_PASSWORD
   fi
 }
-logged_in() { "$CLI" status 2>/dev/null | grep -q 'logged_in=true'; }
+logged_in() {
+  local out
+  out="$("$CLI" status 2>/dev/null)" || return 1
+  grep -q 'logged_in=true' <<<"$out"
+}
 ensure_login() {
   load_creds
   if ! logged_in; then
@@ -36,7 +40,7 @@ ensure_login() {
       echo "$out" >&2
       exit 1
     fi
-    if [ -n "${PVPN_VERBOSE:-}" ]; then echo "$out" >&2; fi
+    if [ "${PVPN_VERBOSE:-}" = "1" ]; then echo "$out" >&2; fi
   fi
 }
 usage() {
@@ -50,6 +54,8 @@ pvpn — PopVPN CLI (portable wrapper)
   pvpn <cmd> ...          pass-through ke popvpn-cli (lihat: pvpn --help-full)
 
 Creds: env POPVPN_EMAIL/POPVPN_PASSWORD, atau file $CREDS, atau ditanya saat login.
+Env  : PVPN_SOCKS (default $SOCKS_ADDR), PVPN_VERBOSE=1 (tampilkan progress wrapper),
+       POPVPN_STATE_DIR, POPVPN_XRAY, POPVPN_EMAIL/POPVPN_PASSWORD.
 State: ~/.local/state/popvpn (override: POPVPN_STATE_DIR).
 Xray : $DIR/xray (override: POPVPN_XRAY).
 Saat connect: Ctrl+C = disconnect bersih (xray + resolver/firewall di-restore).
@@ -71,13 +77,13 @@ do_connect() {
     [ "$(id -u)" = 0 ] || { echo "[pvpn] --tun butuh root: sudo $0 --tun ${loc}" >&2; exit 1; }
     args=(connect --tun --location "$loc" --kill-switch --dns-mode resolved --allow-lan)
     [ -n "$mode" ] && args+=(--mode "$mode") || args+=(--protocol vless_reality)
-    if [ -n "${PVPN_VERBOSE:-}" ]; then
+    if [ "${PVPN_VERBOSE:-}" = "1" ]; then
       echo "[pvpn] TUN popvpn0 -> $loc${mode:+ (mode=$mode)} — Ctrl+C untuk disconnect" >&2
     fi
   else
     args=(connect --socks "$SOCKS_ADDR" --location "$loc")
     [ -n "$mode" ] && args+=(--mode "$mode") || args+=(--protocol vless_reality)
-    if [ -n "${PVPN_VERBOSE:-}" ]; then
+    if [ "${PVPN_VERBOSE:-}" = "1" ]; then
       echo "[pvpn] SOCKS $SOCKS_ADDR -> $loc${mode:+ (mode=$mode)} — Ctrl+C untuk disconnect" >&2
       echo "[pvpn] cek: curl --socks5-hostname $SOCKS_ADDR https://ipinfo.io/json   (atau: pvpn ip)" >&2
     fi

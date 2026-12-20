@@ -1,0 +1,17 @@
+# live-w8-default 2026-12-20T11:55:34Z binary=abec6065 socks=127.0.0.1:1087 state=/tmp/user/1000/opencode/w8state
+# cmd: popvpn-cli --state-dir /tmp/user/1000/opencode/w8state connect --socks 127.0.0.1:1087 --location NL --protocol vless_reality 
+--- curl exit IP ---
+188.221.171.134
+--- SIGINT ---
+--- stdout ---
+✔ connected  NL · Amsterdam · vless_reality · node 4068
+  proxy   SOCKS5 127.0.0.1:1087
+  exit    188.221.171.134 (Amsterdam, NL — AS212238 Datacamp Limited)
+  logs    /tmp/user/1000/opencode/w8state/xray.log
+  stop    Ctrl+C
+disconnected
+--- stderr ---
+--- rc=0 ---
+--- line counts: stdout=6 stderr=0 ---
+--- xray.log perms=600 bytes=1288 lines=12 ---
+--- leftover w8 xray procs ---

@@ -35,15 +35,20 @@ On connect you get one clean summary (location, node, proxy, exit IP, log path):
   stop    Ctrl+C
 ```
 
-Xray chatter goes to `<state_dir>/xray.log` (truncated per connect). `--quiet`/`-q` prints
-one line only (for scripts), `--verbose`/`-v` streams xray + debug logs to the terminal.
-Ctrl+C prints `disconnected` and cleans up.
+Xray chatter goes to `<state_dir>/xray.log` (created 0600; truncated per connect, appended
+within the same connect on candidate failover / crash-restart / rollback; if the log cannot
+be opened connect continues with xray output discarded). `--quiet`/`-q` prints **one line
+only** (no `disconnected` line on Ctrl+C) for scripts; `--verbose`/`-v` streams xray + debug
+logs to the terminal. Default mode prints `disconnected` after Ctrl+C cleanup. If connect
+fails, one concise error line is printed to stderr even in default/quiet:
+`error: unable to establish a verified encrypted route (last: <detail>)`.
 
 ## pvpn wrapper
 
 ```
 pvpn                    connect via SOCKS 127.0.0.1:1080 (default: NL, vless_reality)
-PVPN_VERBOSE=1 pvpn     also show wrapper progress lines (default is quiet)
+PVPN_VERBOSE=1 pvpn     also show wrapper progress lines (default is quiet; only `=1` enables)
+PVPN_SOCKS=127.0.0.1:1080 pvpn   override SOCKS listen address
 pvpn <LOC> [MODE]       e.g. pvpn US:Chicago speed · pvpn NL stealth
 sudo pvpn --tun <LOC>   full tunnel popvpn0 + killswitch + DNS takeover (root)
 pvpn login | status | servers | logout | ip | help
@@ -71,6 +76,8 @@ popvpn-cli update check               # Sparkle appcast + Ed25519 verify
 - Modes: `auto` / `stealth` (Stealth Ultra) / `speed` (Fastest). Protocols: `vless_reality`,
   `vless_grpc`, `vmess_tls`, `shadowsocks_alt`, `vless`, `vmess`, `shadowsocks`.
 - TUN/full-tunnel + kill switch (nftables) + system-DNS takeover need root (Linux-only features).
+  The TUN summary line reflects the flags actually applied (e.g. `TUN popvpn0 (kill switch on,
+  DNS takeover resolved)`; shows kill switch off / DNS takeover off or failed when applicable).
 - `popvpn-cli` is a **static musl binary** (runs on any Linux x86_64, no glibc dependency); `xray` is static too.
 - Platform: CLI is POSIX-portable by design; TUN/kill-switch/DNS implementations are Linux-first.
   SOCKS mode is the rootless cross-distro path.

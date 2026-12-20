@@ -262,7 +262,7 @@ USAGE:
 
 GLOBAL FLAGS:
   --json              machine-readable JSON output on stdout
-  --state-dir DIR     override state dir (default $POPVPN_STATE_DIR or ~/.config/popvpn)
+  --state-dir DIR     override state dir (default $POPVPN_STATE_DIR or ~/.local/state/popvpn)
   --config FILE       settings file (default $POPVPN_CONFIG or <state_dir>/config.json)
   --base-url URL      default {base}
   --app-version VER   default {ver}
@@ -270,8 +270,8 @@ GLOBAL FLAGS:
   --no-strict-pin     warn on pin/chain mismatch and continue (opt-in)
   --no-pin            disable SPKI pinning (system webpki roots only)
   --chunked / --no-chunked   force/disable chunked envelope GET (C1)
-  --quiet, -q         connect: single-line summary only (for scripts)
-  --verbose, -v       show full connect logs (inherited xray output + debug lines)
+  --quiet, -q         connect: single-line summary only (for scripts; no exit line)
+  --verbose, -v       show full connect logs (inherited xray output + debug lines; wins over --quiet)
   Env: POPVPN_STATE_DIR, POPVPN_XRAY (xray binary path), POPVPN_BASE_URL, POPVPN_CONFIG
 
 CONFIG COMMANDS (official UserSettings keys 1:1, store key popvpn.user.settings):
@@ -1433,6 +1433,11 @@ fn build_from_local_source(raw: &str, opts: &XrayOpts) -> Result<Value> {
 fn apply_log_redirect(cmd: &mut Command, log_path: &std::path::Path, truncate: bool) -> Result<()> {
     let mut oo = std::fs::OpenOptions::new();
     oo.create(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        oo.mode(0o600);
+    }
     if truncate {
         oo.truncate(true);
     } else {
@@ -1441,6 +1446,12 @@ fn apply_log_redirect(cmd: &mut Command, log_path: &std::path::Path, truncate: b
     let f = oo
         .open(log_path)
         .with_context(|| format!("open xray log {}", log_path.display()))?;
+    // `mode` only applies on creation; tighten pre-existing logs (e.g. old 0644 files) too.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = f.set_permissions(std::fs::Permissions::from_mode(0o600));
+    }
     let f2 = f
         .try_clone()
         .with_context(|| format!("clone xray log fd {}", log_path.display()))?;
@@ -1453,11 +1464,22 @@ fn spawn_xray(
     cfg_path: &std::path::Path,
     log_path: Option<&std::path::Path>,
     truncate_log: bool,
+    verbose: bool,
 ) -> Result<std::process::Child> {
     let mut cmd = Command::new(bin);
     cmd.arg("run").arg("-c").arg(cfg_path);
     if let Some(lp) = log_path {
-        apply_log_redirect(&mut cmd, lp, truncate_log)?;
+        if let Err(e) = apply_log_redirect(&mut cmd, lp, truncate_log) {
+            // Logging must never make connect fail (read-only dir / root-owned log / perms).
+            if verbose {
+                eprintln!(
+                    "[log] open {} failed ({}); discarding xray output",
+                    lp.display(),
+                    e
+                );
+            }
+            cmd.stdout(Stdio::null()).stderr(Stdio::null());
+        }
     }
     cmd.spawn()
         .with_context(|| format!("spawn {}", bin.display()))
@@ -1468,9 +1490,10 @@ fn spawn_xray_cfg(
     cfg_json: &str,
     cfg_path: &std::path::Path,
     log_path: Option<&std::path::Path>,
+    verbose: bool,
 ) -> Result<std::process::Child> {
     std::fs::write(cfg_path, cfg_json).with_context(|| format!("write {}", cfg_path.display()))?;
-    spawn_xray(bin, cfg_path, log_path, false)
+    spawn_xray(bin, cfg_path, log_path, false, verbose)
 }
 
 fn interim_line(mode: OutputMode, interim: &mut Vec<String>, line: String) {
@@ -1478,6 +1501,55 @@ fn interim_line(mode: OutputMode, interim: &mut Vec<String>, line: String) {
     if mode == OutputMode::Verbose {
         println!("{}", line);
     }
+}
+
+/// Line printed after a clean shutdown (None in quiet = truly one-line output).
+fn shutdown_line(mode: OutputMode) -> Option<&'static str> {
+    match mode {
+        OutputMode::Default => Some("disconnected"),
+        OutputMode::Quiet => None,
+        OutputMode::Verbose => Some("xray exited cleanly"),
+    }
+}
+
+fn rollback_line(mode: OutputMode) -> Option<&'static str> {
+    if mode == OutputMode::Quiet {
+        None
+    } else {
+        Some("kept previous connection (rollback)")
+    }
+}
+
+fn connect_failure_message(last_detail: &str) -> String {
+    let detail = sanitize_display(last_detail);
+    if detail.is_empty() {
+        "unable to establish a verified encrypted route".to_string()
+    } else {
+        format!(
+            "unable to establish a verified encrypted route (last: {})",
+            detail
+        )
+    }
+}
+
+/// Accurate TUN proxy summary line reflecting the flags actually applied.
+fn tun_proxy_line(
+    name: &str,
+    ks_on: bool,
+    dns_applied: Option<&str>,
+    dns_req: dns::DnsMode,
+) -> String {
+    let ks = if ks_on {
+        "kill switch on"
+    } else {
+        "kill switch off"
+    };
+    let dns_s = match (dns_applied, dns_req) {
+        (Some(mode), _) => format!("DNS takeover {}", mode),
+        (None, dns::DnsMode::None) => "DNS takeover off".to_string(),
+        (None, m) => format!("DNS takeover failed ({})", m.as_str()),
+    };
+    format!("TUN {} ({}, {})", name, ks, dns_s)
 }
 
 fn load_catalog_location_lists(store: &Store) -> (Vec<String>, Vec<String>) {
@@ -1631,7 +1703,6 @@ fn record_candidate_success(
 }
 
 #[allow(clippy::too_many_arguments)]
-#[allow(clippy::too_many_arguments)]
 fn send_feedback_best_effort(
     client_opt: &mut Option<ApiClient>,
     node_id: Option<i64>,
@@ -1672,15 +1743,73 @@ struct ExitInfo {
     org: Option<String>,
 }
 
+const DISPLAY_MAX_CHARS: usize = 96;
+
+/// Sanitize server/third-party controlled display strings: drop ANSI CSI/OSC escapes and
+/// all control chars (C0/C1/newlines/tabs/DEL), then cap length. Terminal-injection defense.
+fn sanitize_display(s: &str) -> String {
+    let mut out = String::new();
+    let mut count = 0usize;
+    let mut it = s.chars().peekable();
+    while let Some(c) = it.next() {
+        if c == '\u{1b}' {
+            match it.peek() {
+                Some('[') => {
+                    // CSI: ESC [ ... final byte in 0x40..=0x7e
+                    it.next();
+                    while let Some(n) = it.next() {
+                        if ('@'..='~').contains(&n) {
+                            break;
+                        }
+                    }
+                }
+                Some(']') => {
+                    // OSC: ESC ] ... terminated by BEL or ST (ESC \)
+                    it.next();
+                    while let Some(n) = it.next() {
+                        if n == '\u{07}' {
+                            break;
+                        }
+                        if n == '\u{1b}' && it.peek() == Some(&'\\') {
+                            it.next();
+                            break;
+                        }
+                    }
+                }
+                _ => {}
+            }
+            continue;
+        }
+        if c.is_control() {
+            continue;
+        }
+        out.push(c);
+        count += 1;
+        if count >= DISPLAY_MAX_CHARS {
+            break;
+        }
+    }
+    out.trim().to_string()
+}
+
 fn json_opt_str(v: Option<&Value>) -> Option<String> {
     v.and_then(|x| x.as_str())
-        .map(|s| s.trim().to_string())
+        .map(sanitize_display)
         .filter(|s| !s.is_empty())
+}
+
+/// Parse an ipinfo `/ip` response line strictly as an IP address (reject HTML/garbage).
+fn parse_ip_line(body: &str) -> Option<String> {
+    let line = body.lines().next().unwrap_or("").trim();
+    line.parse::<std::net::IpAddr>().ok().map(|ip| ip.to_string())
 }
 
 fn parse_ipinfo(json: &str) -> Option<ExitInfo> {
     let v: Value = serde_json::from_str(json.trim()).ok()?;
-    let ip = json_opt_str(v.get("ip"))?;
+    let ip = json_opt_str(v.get("ip"))?
+        .parse::<std::net::IpAddr>()
+        .ok()?
+        .to_string();
     Some(ExitInfo {
         ip,
         city: json_opt_str(v.get("city")),
@@ -1692,32 +1821,50 @@ fn parse_ipinfo(json: &str) -> Option<ExitInfo> {
 fn format_exit_info(e: &ExitInfo) -> String {
     let mut loc: Vec<String> = Vec::new();
     if let Some(c) = &e.city {
-        loc.push(c.clone());
+        let c = sanitize_display(c);
+        if !c.is_empty() {
+            loc.push(c);
+        }
     }
     if let Some(c) = &e.country {
-        loc.push(c.clone());
+        let c = sanitize_display(c);
+        if !c.is_empty() {
+            loc.push(c);
+        }
     }
     let mut inner = loc.join(", ");
     if let Some(org) = &e.org {
-        if inner.is_empty() {
-            inner = org.clone();
-        } else {
-            inner = format!("{} \u{2014} {}", inner, org);
+        let org = sanitize_display(org);
+        if !org.is_empty() {
+            if inner.is_empty() {
+                inner = org;
+            } else {
+                inner = format!("{} \u{2014} {}", inner, org);
+            }
         }
     }
+    let ip = sanitize_display(&e.ip);
     if inner.is_empty() {
-        e.ip.clone()
+        ip
     } else {
-        format!("{} ({})", e.ip, inner)
+        format!("{} ({})", ip, inner)
     }
 }
 
-fn curl_fetch(url: &str, socks_listen: Option<&str>, max_secs: u64) -> Option<String> {
+fn curl_fetch(
+    url: &str,
+    socks_listen: Option<&str>,
+    no_proxy: bool,
+    max_secs: u64,
+) -> Option<String> {
     let mut c = Command::new("curl");
-    c.arg("-s")
+    c.arg("-fs")
         .arg("--max-time")
         .arg(max_secs.max(1).to_string());
-    if let Some(addr) = socks_listen {
+    if no_proxy {
+        // TUN mode: ignore http_proxy/https_proxy/all_proxy env so the probe follows the tunnel.
+        c.arg("--noproxy").arg("*");
+    } else if let Some(addr) = socks_listen {
         c.arg("--socks5-hostname").arg(addr);
     }
     c.arg(url);
@@ -1736,11 +1883,11 @@ fn curl_fetch(url: &str, socks_listen: Option<&str>, max_secs: u64) -> Option<St
 /// Best-effort real exit IP lookup (<=4s total). Never fails the connect path.
 fn lookup_exit_ip(inbound: &InboundMode) -> Option<ExitInfo> {
     let start = std::time::Instant::now();
-    let socks = match inbound {
-        InboundMode::Socks { listen } => Some(listen.as_str()),
-        InboundMode::Tun { .. } => None,
+    let (socks, no_proxy) = match inbound {
+        InboundMode::Socks { listen } => (Some(listen.as_str()), false),
+        InboundMode::Tun { .. } => (None, true),
     };
-    if let Some(body) = curl_fetch("https://ipinfo.io/json", socks, 4) {
+    if let Some(body) = curl_fetch("https://ipinfo.io/json", socks, no_proxy, 4) {
         if let Some(info) = parse_ipinfo(&body) {
             return Some(info);
         }
@@ -1748,9 +1895,8 @@ fn lookup_exit_ip(inbound: &InboundMode) -> Option<ExitInfo> {
     let elapsed = start.elapsed().as_secs_f64();
     if elapsed < 3.5 {
         let rem = ((4.0 - elapsed).ceil() as u64).clamp(1, 4);
-        if let Some(ip) = curl_fetch("https://ipinfo.io/ip", socks, rem) {
-            let ip = ip.lines().next().unwrap_or("").trim().to_string();
-            if !ip.is_empty() && ip.len() <= 64 {
+        if let Some(body) = curl_fetch("https://ipinfo.io/ip", socks, no_proxy, rem) {
+            if let Some(ip) = parse_ip_line(&body) {
                 return Some(ExitInfo {
                     ip,
                     city: None,
@@ -1774,17 +1920,18 @@ fn format_connect_summary(
     quiet: bool,
 ) -> String {
     let mut parts: Vec<String> = Vec::new();
-    let loc = location.trim();
+    let loc = sanitize_display(location);
     if !loc.is_empty() {
-        parts.push(loc.to_string());
+        parts.push(loc);
     }
-    if let Some(p) = place.map(str::trim).filter(|p| !p.is_empty()) {
-        if !parts.iter().any(|x| x.eq_ignore_ascii_case(p)) {
-            parts.push(p.to_string());
+    if let Some(p) = place.map(sanitize_display).filter(|p| !p.is_empty()) {
+        if !parts.iter().any(|x| x.eq_ignore_ascii_case(&p)) {
+            parts.push(p);
         }
     }
-    if !transport.trim().is_empty() {
-        parts.push(transport.trim().to_string());
+    let transport_s = sanitize_display(transport);
+    if !transport_s.is_empty() {
+        parts.push(transport_s);
     }
     if let Some(n) = node_id {
         parts.push(format!("node {}", n));
@@ -1792,15 +1939,20 @@ fn format_connect_summary(
     let title = format!("\u{2714} connected  {}", parts.join(" \u{00b7} "));
     if quiet {
         return match exit {
-            Some(e) => format!("{} \u{00b7} exit {}\n", title, e.ip),
+            Some(e) => format!(
+                "{} \u{00b7} exit {}\n",
+                title,
+                sanitize_display(&e.ip)
+            ),
             None => format!("{}\n", title),
         };
     }
     let mut out = String::new();
     out.push_str(&title);
     out.push('\n');
-    if !proxy.trim().is_empty() {
-        out.push_str(&format!("  proxy   {}\n", proxy));
+    let proxy_s = sanitize_display(proxy);
+    if !proxy_s.is_empty() {
+        out.push_str(&format!("  proxy   {}\n", proxy_s));
     }
     if let Some(e) = exit {
         out.push_str(&format!("  exit    {}\n", format_exit_info(e)));
@@ -1920,6 +2072,7 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
     let mut ks_guard: Option<killswitch::KillSwitchGuard> = None;
     let mut dns_guard: Option<dns::DnsGuard> = None;
     let mut last_probe_ports: Option<(u16, u16)> = None;
+    let mut last_failure = String::new();
 
     'location_loop: loop {
         if guards::signal_received() {
@@ -1995,12 +2148,19 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
             } else {
                 Some(xray_log_path.as_path())
             };
-            let mut child = match spawn_xray(&xray_bin, &cfg_path, spawn_log, first_spawn) {
+            let mut child = match spawn_xray(
+                &xray_bin,
+                &cfg_path,
+                spawn_log,
+                first_spawn,
+                mode == OutputMode::Verbose,
+            ) {
                 Ok(c) => {
                     first_spawn = false;
                     c
                 }
                 Err(e) => {
+                    last_failure = format!("spawn {} failed: {}", cand_tk, e);
                     if mode != OutputMode::Quiet {
                         eprintln!("[connect] spawn failed ({}): {}", cand_tk, e);
                     }
@@ -2090,6 +2250,7 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
                         format!("route verified: {} ({} ms)", probe.detail, probe.elapsed_ms),
                     );
                 } else {
+                    last_failure = format!("route verification failed: {}", probe.detail);
                     if mode == OutputMode::Verbose {
                         eprintln!("[route] verification failed: {}", probe.detail);
                     }
@@ -2098,6 +2259,7 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
             } else {
                 std::thread::sleep(std::time::Duration::from_millis(150));
                 if let Ok(Some(st)) = child.try_wait() {
+                    last_failure = format!("xray exited early: {}", st);
                     if mode == OutputMode::Verbose {
                         eprintln!("[connect] xray exited early: {}", st);
                     }
@@ -2155,7 +2317,12 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
             let proxy_line = match &opts.inbound {
                 InboundMode::Socks { listen } => format!("SOCKS5 {}", listen),
                 InboundMode::Tun { name } => {
-                    format!("TUN {} (kill switch on, DNS resolved)", name)
+                    let ks_on = ks_guard.is_some() && settings.kill_switch_enabled;
+                    let dns_applied = dns_guard
+                        .as_ref()
+                        .and_then(|g| g.outcome.as_ref())
+                        .map(|o| o.mode.as_str());
+                    tun_proxy_line(name, ks_on, dns_applied, dns_mode_req)
                 }
             };
             let log_display = if mode == OutputMode::Verbose {
@@ -2168,7 +2335,7 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
                 format_connect_summary(
                     outcome.location_id.as_deref().unwrap_or(""),
                     place.as_deref(),
-                    outcome.transport_key.as_deref().unwrap_or(&cand_tk),
+                    &cand_tk,
                     outcome.node_id,
                     &proxy_line,
                     exit_info.as_ref(),
@@ -2341,6 +2508,7 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
                     break;
                 }
                 if stall_flag.swap(false, Ordering::Relaxed) {
+                    last_failure = format!("stall route probe failed on {}", cand_tk);
                     lifecycle::append_diag_log(store2.dir(), "stall route probe failed -> failover");
                     let _ = child_alive.kill();
                     let _ = child_alive.wait();
@@ -2368,7 +2536,9 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
                     } else {
                         Some(xray_log_path.as_path())
                     };
-                    if let Ok(mut new_child) = spawn_xray(&xray_bin, &cfg_path, restart_log, false) {
+                    if let Ok(mut new_child) =
+                        spawn_xray(&xray_bin, &cfg_path, restart_log, false, mode == OutputMode::Verbose)
+                    {
                         let npid = new_child.id();
                         let _ = store2.set_string("pop.connect.pid", &npid.to_string());
                         let mut ok = true;
@@ -2403,6 +2573,7 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
                     continue;
                 }
                 lifecycle::append_diag_log(store2.dir(), "xray crash recovery exhausted (stage crashed)");
+                last_failure = format!("transport {} lost (crash recovery exhausted)", cand_tk);
                 route_lost = true;
                 break;
             }
@@ -2427,10 +2598,8 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
                     g.restore();
                     lifecycle::append_diag_log(store2.dir(), "killswitch restore");
                 }
-                if mode == OutputMode::Verbose {
-                    println!("xray exited cleanly");
-                } else {
-                    println!("disconnected");
+                if let Some(line) = shutdown_line(mode) {
+                    println!("{}", line);
                 }
                 return Ok(());
             }
@@ -2511,6 +2680,7 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
                     &snap.config_json,
                     &store2.dir().join("xray-rollback.json"),
                     rb_log,
+                    mode == OutputMode::Verbose,
                 ) {
                     if mode == OutputMode::Verbose {
                         eprintln!("[rollback] {}", snap.message());
@@ -2538,6 +2708,7 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
                                 &format!("rollback route verify ok={} detail={} {}ms", pr.ok, pr.detail, pr.elapsed_ms),
                             );
                             if !pr.ok {
+                                last_failure = format!("rollback route verify failed: {}", pr.detail);
                                 if mode == OutputMode::Verbose {
                                     eprintln!("[rollback] route verify failed: {}", pr.detail);
                                 }
@@ -2564,7 +2735,9 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
                     if let Some(mut g) = ks_guard.take() {
                         g.restore();
                     }
-                    println!("kept previous connection (rollback)");
+                    if let Some(line) = rollback_line(mode) {
+                        println!("{}", line);
+                    }
                     return Ok(());
                 }
             }
@@ -2576,7 +2749,7 @@ fn cmd_connect(cli: &Cli) -> Result<()> {
         if let Some(mut g) = ks_guard.take() {
             g.restore();
         }
-        bail!("Unable to establish a verified encrypted route right now. Try reconnecting or switch to Fastest.");
+        bail!("{}", connect_failure_message(&last_failure));
     }
 }
 
@@ -4238,6 +4411,160 @@ mod tests {
         assert!(body.contains("out-line"), "{}", body);
         assert!(body.contains("err-line"), "{}", body);
         assert!(!body.contains("stale-line"), "{}", body);
+        // Created with 0600 (not umask-dependent 0644).
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(&log).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sanitize_display_strips_ansi_controls_and_newlines() {
+        assert_eq!(sanitize_display("Amster\x1b[31mdam\x1b[0m"), "Amsterdam");
+        assert_eq!(sanitize_display("NL\nINJECT\t\x07x"), "NLINJECTx");
+        assert_eq!(sanitize_display("a\x1b]52;c;b64\x07b"), "ab");
+        assert_eq!(sanitize_display("  \x1b[2J \x00\x7f"), "");
+        assert_eq!(sanitize_display("\x1b[38;5;196mRed\x1b[0m"), "Red");
+        let long = "x".repeat(200);
+        assert_eq!(sanitize_display(&long).chars().count(), DISPLAY_MAX_CHARS);
+        // Server-controlled summary fields are sanitized before printing.
+        let block = format_connect_summary(
+            "NL\n",
+            Some("Ams\x1b[31mterdam\x1b[0m"),
+            "vless\x1b]0;x\x07_reality",
+            Some(1),
+            "",
+            Some(&ExitInfo {
+                ip: "203.0.113.9".into(),
+                city: Some("City\nEvil".into()),
+                country: Some("NL".into()),
+                org: Some("AS\x1b[1m1".into()),
+            }),
+            None,
+            false,
+        );
+        assert!(!block.contains('\x1b'), "{:?}", block);
+        assert!(!block.contains('\x07'), "{:?}", block);
+        assert_eq!(block.lines().count(), 3, "{:?}", block);
+        assert!(block.starts_with("✔ connected  NL · Amsterdam · vless_reality · node 1\n"));
+    }
+
+    #[test]
+    fn ip_validation_rejects_html_and_garbage() {
+        // ipinfo json path: ip must parse as IpAddr
+        assert!(parse_ipinfo(r#"{"ip":"<html>oops</html>","city":"X"}"#).is_none());
+        assert!(parse_ipinfo(r#"{"ip":"not-an-ip"}"#).is_none());
+        assert!(parse_ipinfo(r#"{"ip":"<html>\n1.2.3.4"}"#).is_none());
+        let j = serde_json::json!({
+            "ip": "203.0.113.9",
+            "city": "Ams\u{1b}[31m",
+            "org": "X\nY"
+        })
+        .to_string();
+        let ok = parse_ipinfo(&j).unwrap();
+        assert_eq!(ok.ip, "203.0.113.9");
+        assert_eq!(ok.city.as_deref(), Some("Ams"));
+        assert_eq!(ok.org.as_deref(), Some("XY"));
+        // /ip text fallback: accept only a line that parses as an IP.
+        assert_eq!(parse_ip_line("198.51.100.7\n").as_deref(), Some("198.51.100.7"));
+        assert_eq!(parse_ip_line("2001:db8::1").as_deref(), Some("2001:db8::1"));
+        assert!(parse_ip_line("<html><body>error</body></html>").is_none());
+        assert!(parse_ip_line("   <html>short</html>").is_none());
+        assert!(parse_ip_line("rate limit").is_none());
+        assert!(parse_ip_line("").is_none());
+    }
+
+    #[test]
+    fn quiet_gates_shutdown_rollback_and_failure_lines() {
+        assert_eq!(shutdown_line(OutputMode::Default), Some("disconnected"));
+        assert_eq!(shutdown_line(OutputMode::Quiet), None);
+        assert_eq!(shutdown_line(OutputMode::Verbose), Some("xray exited cleanly"));
+        assert_eq!(rollback_line(OutputMode::Quiet), None);
+        assert_eq!(
+            rollback_line(OutputMode::Default),
+            Some("kept previous connection (rollback)")
+        );
+        let msg = connect_failure_message("route verification failed: dns timeout\n\x1b[31m");
+        assert!(
+            msg.starts_with("unable to establish a verified encrypted route (last: "),
+            "{}",
+            msg
+        );
+        assert!(!msg.contains('\x1b') && !msg.contains('\n'));
+        assert_eq!(
+            connect_failure_message(""),
+            "unable to establish a verified encrypted route"
+        );
+        // TUN proxy line reflects actually applied flags (not hardcoded).
+        assert_eq!(
+            tun_proxy_line("popvpn0", true, Some("resolved"), dns::DnsMode::Resolved),
+            "TUN popvpn0 (kill switch on, DNS takeover resolved)"
+        );
+        assert_eq!(
+            tun_proxy_line("popvpn0", false, None, dns::DnsMode::None),
+            "TUN popvpn0 (kill switch off, DNS takeover off)"
+        );
+        assert_eq!(
+            tun_proxy_line("popvpn0", true, None, dns::DnsMode::Auto),
+            "TUN popvpn0 (kill switch on, DNS takeover failed (auto))"
+        );
+    }
+
+    #[test]
+    fn log_redirect_tightens_existing_perms_and_spawn_degrades_on_open_failure() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let dir = std::env::temp_dir().join(format!("popvpn-w8-logtest-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            let log = dir.join("xray.log");
+            std::fs::write(&log, "old\n").unwrap();
+            std::fs::set_permissions(&log, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+            let mut cmd = Command::new("sh");
+            cmd.arg("-c").arg("echo out");
+            apply_log_redirect(&mut cmd, &log, true).unwrap();
+            cmd.status().unwrap();
+            assert_eq!(
+                std::fs::metadata(&log).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+            // Append mode keeps content and stays 0600.
+            let mut cmd = Command::new("sh");
+            cmd.arg("-c").arg("echo more");
+            apply_log_redirect(&mut cmd, &log, false).unwrap();
+            cmd.status().unwrap();
+            let body = std::fs::read_to_string(&log).unwrap();
+            assert!(body.contains("out") && body.contains("more"), "{}", body);
+            assert_eq!(
+                std::fs::metadata(&log).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+
+            // Open failure (parent is a regular file -> ENOTDIR): spawn_xray degrades, still spawns.
+            let blocker = dir.join("blocker");
+            std::fs::write(&blocker, "x").unwrap();
+            let bad = blocker.join("xray.log");
+            let mut c3 = Command::new("sh");
+            c3.arg("-c").arg("true");
+            assert!(apply_log_redirect(&mut c3, &bad, true).is_err());
+            let mut child = spawn_xray(
+                std::path::Path::new("/bin/true"),
+                std::path::Path::new("/tmp/nonexistent-cfg.json"),
+                Some(&bad),
+                true,
+                false,
+            )
+            .expect("log open failure must not abort spawn");
+            assert!(child.wait().unwrap().success());
+
+            let _ = std::fs::remove_dir_all(&dir);
+        }
     }
 }

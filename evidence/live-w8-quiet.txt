@@ -1,0 +1,12 @@
+# live-w8-quiet 2026-12-20T11:55:49Z binary=abec6065 socks=127.0.0.1:1087 state=/tmp/user/1000/opencode/w8state
+# cmd: popvpn-cli --state-dir /tmp/user/1000/opencode/w8state connect --socks 127.0.0.1:1087 --location NL --protocol vless_reality --quiet
+--- curl exit IP ---
+151.245.213.121
+--- SIGINT ---
+--- stdout ---
+✔ connected  NL · Amsterdam · vless_reality · node 2988 · exit 151.245.213.121
+--- stderr ---
+--- rc=0 ---
+--- line counts: stdout=1 stderr=0 ---
+--- xray.log perms=600 bytes=1288 lines=12 ---
+--- leftover w8 xray procs ---

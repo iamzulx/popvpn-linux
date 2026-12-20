@@ -1,0 +1,7 @@
+# live-w6-exit-ip 2026-12-20T07:31:59Z
+# cmd: curl -sS --max-time 12 --socks5-hostname 127.0.0.1:10851 https://ipinfo.io/ip
+151.245.213.121
+curl_rc=0
+# cmd: curl -sS --max-time 12 --socks5-hostname 127.0.0.1:10851 https://api.ipify.org
+151.245.213.121
+curl2_rc=0

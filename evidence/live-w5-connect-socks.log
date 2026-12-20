@@ -1,0 +1,15 @@
+[tls] SPKI pin matched: pin[2]
+starting /home/imzx/engagements/popvpn/loot/data/tools/xray/xray run -c state/xray-config.json (source=v2:loc=NL:transport=vless_reality, transport=vless_reality)
+SOCKS5 inbound: 127.0.0.1:10850
+Xray 26.10.31 (Xray, Penetrates Everything.) a4a3dff (go1.27.3 linux/amd64)
+A unified platform for anti-censorship.
+2026/12/20 13:46:54.931851 [Info] infra/conf/serial: Reading config: &{Name:state/xray-config.json Format:json}
+2026/12/20 13:46:54.954137 [Warning] common/errors: This feature "nonIPQuery" and "blockTypes" is deprecated, will be removed soon and being migrated to "rules". Please update your config(s) according to release note and documentation before removal.
+2026/12/20 13:46:55.181941 [Warning] core: Xray 26.10.31 started
+2026/12/20 13:46:55.232025 from 127.0.0.1:36595 accepted udp:8.8.8.8:53 [dns-probe-in -> dns-out]
+2026/12/20 13:46:55.235598 from DNS accepted https://8.8.8.8/dns-query [xray.system.dc1ddb88-5d1b-49e8-855a-18a1ed6cf0f1 >> proxy]
+2026/12/20 13:46:56.595693 from 127.0.0.1:48138 accepted tcp:1.1.1.1:443 [probe-in -> proxy]
+route verified: dns ok; tls/443 ok (2046 ms)
+2026/12/20 13:47:00.717435 from tcp:127.0.0.1:38890 accepted tcp:api.ipify.org:443 [socks-in -> proxy]
+[tls] SPKI pin matched: pin[2]
+xray exited cleanly

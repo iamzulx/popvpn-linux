@@ -1,0 +1,73 @@
+popcore.dll (arm64 PE, Rust cdylib) — constants & algorithms
+source sha256: dc2669785fa6688bff031af9cf0018607f6c6209add77dbed178fda508a88c48
+reversing: rizin disasm (recon/popcore-*.asm) + Unicorn AArch64 emulation (tools/emu_popcore.py)
+
+Exports (all in export table): JNI_OnLoad, Java_com_popvpn_core_PopCore_z0 (JNI), popcore_anchor_check, popcore_flavor,
+popcore_free, popcore_h1, popcore_h2_pin, popcore_h3, popcore_h5, popcore_h6, popcore_h8, popcore_pin_count.
+(Windows Core PopCoreNative calls h1,h2_pin,h3,h5,h6,h8,anchor_check,flavor,free; not Java_*)
+flavor: "release" (rodata 0x180057295); pin_count: 8; anchor_check: checks pin[1] is in pin table -> returns 1.
+
+KDF (0x18001437c, idx 0..3):
+  b = (idx*31) ^ 0xA5
+  blob = T1[idx] XOR b                          (T1: array of 12 (ptr,len) at 0x180056610)
+  message = T2[idx][0:16] || blob || T2[idx][16:32]
+  key = SHA256(message)
+  T1[0..3] XORed blobs decode to:
+    0: "popvpn.hmac.secret.v1"          (21 bytes)  -> HMAC key
+    1: "popvpn.publisher.key.v1"        (23 bytes)  -> key1 (sha256 domain sep)
+    2: "popvpn.apk.cert.v1"             (18 bytes)  -> key2
+    3: "popvpn.payload.enc.v1"          (21 bytes)  -> payload AES key
+
+T2 (4 * 32 bytes @ 0x1800566df):
+  0 d1c9b5605a620763419ffbd969d1062f10d31a4220b19cff590239afa6e0ba4d  ("raw hmac secret")
+  1 e84307124c8f87e7df278f2885beca0c5d420ceeafb76ce6b40e41179ec10833  (Ed25519 publisher PUBLIC key)
+  2 8eea67eb77c09036ad66ba23bafd6bd18854749da62856e6b75052babb76b473  (apk cert anchor, h8)
+  3 b7bc75fcb59498bdf64a21966a9326a63f287af60202aacdd1c103e29fabe949  ("raw payload key")
+
+DERIVED KEYS:
+  key0 HMAC_KEY    = 2b4fcbe45f184a09398ce7a4463e62bbc0bbb02755d811ae8be75bdf36f1f18a
+  key1 (unused?)   = ee1d2606483a19e3ee756f6a887a694a74abb8394b0cfc3de61baac6944567c1
+  key2 (unused?)   = dbc7d8e0f87c4c05fbfcdbcba99c2ce9afa3dca35dab0b361af7bc1664002fcf
+  key3 PAYLOAD_KEY = 56cdebd668bac88949ec4c4dacbdaaf8a3568aaad5459d37c234302389e94b54
+
+PINS (8 * 32 raw SHA256(SPKI) @ 0x18005675f), equals base64 CloudflareRootPins in PopApiClient:
+  0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3   (b64 C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=)
+  762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332   (b64 diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=)
+  871a9194f4eed5b312ff40c84c1d524aed2f778bbff25f138cf81f680a7adc67   (b64 hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=)
+  9847e5653e5e9e847516e5cb818606aa7544a19be67fd7366d506988e8d84347   (b64 mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=)
+  2bcf553a66f570900ddd32ba6dfe1ecc06c9182d662dc1b60e1f7b767c2bdd54   (b64 K89VOmb1cJAN3TK6bf4ezAbJGC1mLcG2Dh97dnwr3VQ=)
+  1bf00d5c8f13c094dd17e00504cf0888850f12fd067fa1f92c0fdbf60b86e321   (b64 G/ANXI8TwJTdF+AFBM8IiIUPEv0Gf6H5LA/b9guG4yE=)
+  0e8bb18bbeefb381be21bfc1a206d317298462ad104855f04a0542699708d3d4   (b64 Douxi77vs4G+Ib/BogbTFymEYq0QSFXwSgVCaZcI09Q=)
+  b0b56335468561f5bb9fa12d801784a633a572705d34f32b643445dfa8b005d1   (b64 sLVjNUaFYfW7n6EtgBeEpjOlcnBdNPMrZDRF36iwBdE=)
+Anchor constant at 0x180057275 = pin[1] (762195...8332); anchor_check = pin[1] in pins -> 1.
+
+FUNCTIONS (exact behavior verified via emulation):
+- popcore_h1(dataPtr,len,&outLen) = HMAC-SHA256(key=HMAC_KEY, data) → 32 raw bytes (caller hex-encodes lowercase).
+  TEST VECTOR: data="v1|REQ|/v1/test|123|1|dev|abc" -> 47a1f199dd7fa262e8d2af4ae464670e082485ddec5bb513834d0418ef105577
+- popcore_h2_pin(spkiDerPtr,len) = SHA256(spkiDer) ∈ 8 pins ? 1 : 0. (len==0 -> 0, ptr null -> -1)
+- popcore_h3(envPtr,envLen,lastVersion,&outVersion,&outLen) -> payload bytes ptr (or null):
+  envelope JSON: {schema_version?:1|2 (default 1), version:int64(>lastVersion), issued_at:int64(required number),
+                  payload:string (base64), signature:b64(64B)}
+  canonical = UTF8("v"+schema+"|"+version+"|"+issued_at+"|"+sha256hex(UTF8(payload_b64_string)))
+  Ed25519.verify(pubkey=T2[1], msg=canonical, sig). semantic checks:
+    version <= lastVersion -> error code 2 ("stale"); signature fail -> code 1; schema_version missing->1;
+    payload_b64 decoded; if schema==2 -> decode JSON and require: root object has "locations" array; every item object with
+    non-empty string "location_id" and non-empty string "country_code" (other fields optional; empty locations ok).
+  returns (version, decoded payload bytes). If schema==1 no JSON structural validation.
+- popcore_h5(aadPtr,aadLen,plainPtr,plainLen,&outLen) -> envelope JSON bytes:
+  JSON {"ct":"<b64 ciphertext||tag16>","nonce":"<b64 12B>","v":1} (sorted keys); AES-256-GCM(key=PAYLOAD_KEY, aad=aad);
+  plaintext limit 4 MiB. Native RNG = BCryptGenRandom/SystemFunction036.
+  TEST VECTOR: aad="v1|POST|/v1/test|0", plain='{"hello":"world"}', RNG bytes 01..0b ->
+    {"ct":"ZWeGoGij5sM5+/YFdMybuazLp7Ocf2vrz0hfUb+e529b","nonce":"AQIDBAUGBwgJCgsM","v":1}
+    (python Crypto: AES-GCM(key3, nonce=base64decode(nonce), aad) decrypt ct[:-16] == plain, tag=ct[-16:])
+- popcore_h6(aadPtr,aadLen,envPtr,envLen,&outLen) -> plaintext bytes (inverse of h5; malformed -> null).
+- popcore_h8(certSha256Ptr,len): len==0 -> 1; ptr null -> -1; 1 iff bytes == T2[2] (then Windows KUSER_SHARED_DATA
+  [0x7ffe0000+0x2d4] & 3 == 0 + anti-debug checks). Not called by current Core code path.
+- popcore_flavor() -> "release"; popcore_pin_count() -> 8.
+
+SPARKLE (managed Core): public key base64 HpwfviTdoszcHwegbTQatzNtmgvo3ccdd+8Hn0Frn5k= =
+  1e9c1fbe24dda2ccdc1f07a06d341ab7336d9a0be8ddc71d77ef079f416b9f99 ; verifies signature over downloaded installer bytes.
+
+Emulation harness: tools/emu_popcore.py (Unicorn UC_ARCH_ARM64; maps PE, stubs imports/HMAC etc.)
+Verification: h1 matches python HMAC with key0; h5/h6 roundtrip + pycryptodome AES-GCM confirms key3/AAD/tag;
+h3 canonical + pubkey confirmed by patching pubkey at verify call site to a test seed's pubkey and observing accept.

@@ -1,0 +1,13 @@
+# live-w6-401-refresh 2026-12-20T07:30:52Z binary=45dd09351a848b29d8bb678ef2319b95cfec39d01dd683912744918da50306f3 state=/tmp/.../state-401 (pre-wave6 cookie, token now stale)
+# expecting: 401 encrypted -> decrypt -> POST v1/auth/refresh -> retry
+[api] -> GET https://api.popvpn.app/api/v2/servers/envelope (auth_req=true, enc=true)
+[api] signed canonical="GET\n/api/v2/servers/envelope\n\n1797751853\n26\nwin-99374bfca89831ebc8109467f981a251\n" -> sig=1d27484734f6b16464a621fce12ccaf1a7ef8dbe19b9f62685406014620d8a94
+[tls] SPKI pin matched + chain validated: pin[2]
+[api] <- 401 https://api.popvpn.app/api/v2/servers/envelope (106 bytes)
+[api] 401 envelope decrypted (30 bytes)
+[api] -> POST https://api.popvpn.app/api/v1/auth/refresh (auth_req=false, enc=true)
+[api] <- 401 https://api.popvpn.app/api/v1/auth/refresh (150 bytes)
+[api] 401 envelope decrypted (64 bytes)
+error: fetch servers failed: [401 Auth] {"message":"Invalid or expired refresh token.","success":false}
+
+EXIT=1

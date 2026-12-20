@@ -1,0 +1,195 @@
+[tls] SPKI pin matched: pin[2]
+[preflight] reachable=2 skipped_blocked=[] skipped_timeout=[]
+xray config (dry-run, source=v2:loc=NL:transport=vless_reality, candidates=2):
+  candidate order: vless_reality[181.214.120.121(443)] -> vless_reality[181.214.120.121(443)]
+{
+  "dns": {
+    "queryStrategy": "UseIPv4",
+    "servers": [
+      {
+        "address": "https://8.8.8.8/dns-query",
+        "domains": [
+          "geosite:geolocation-!cn"
+        ]
+      },
+      {
+        "address": "https://1.1.1.1/dns-query",
+        "domains": [
+          "geosite:geolocation-!cn"
+        ]
+      },
+      "localhost"
+    ]
+  },
+  "inbounds": [
+    {
+      "protocol": "tun",
+      "settings": {
+        "autoOutboundsInterface": "auto",
+        "autoSystemRoutingTable": [
+          "1.0.0.0/8",
+          "2.0.0.0/7",
+          "4.0.0.0/6",
+          "8.0.0.0/7",
+          "11.0.0.0/8",
+          "12.0.0.0/6",
+          "16.0.0.0/4",
+          "32.0.0.0/3",
+          "64.0.0.0/3",
+          "96.0.0.0/4",
+          "112.0.0.0/5",
+          "120.0.0.0/6",
+          "124.0.0.0/7",
+          "126.0.0.0/8",
+          "128.0.0.0/3",
+          "160.0.0.0/5",
+          "168.0.0.0/8",
+          "169.0.0.0/9",
+          "169.128.0.0/10",
+          "169.192.0.0/11",
+          "169.224.0.0/12",
+          "169.240.0.0/13",
+          "169.248.0.0/14",
+          "169.252.0.0/15",
+          "169.255.0.0/16",
+          "170.0.0.0/7",
+          "172.0.0.0/12",
+          "172.32.0.0/11",
+          "172.64.0.0/10",
+          "172.128.0.0/9",
+          "173.0.0.0/8",
+          "174.0.0.0/7",
+          "176.0.0.0/4",
+          "192.0.0.0/9",
+          "192.128.0.0/11",
+          "192.160.0.0/13",
+          "192.169.0.0/16",
+          "192.170.0.0/15",
+          "192.172.0.0/14",
+          "192.176.0.0/12",
+          "192.192.0.0/10",
+          "193.0.0.0/8",
+          "194.0.0.0/7",
+          "196.0.0.0/6",
+          "200.0.0.0/5",
+          "208.0.0.0/4"
+        ],
+        "dns": [
+          "8.8.8.8",
+          "1.1.1.1"
+        ],
+        "gateway": [
+          "198.18.0.1/15"
+        ],
+        "mtu": 1280,
+        "name": "popvpn0"
+      },
+      "tag": "tun-in"
+    }
+  ],
+  "log": {
+    "loglevel": "warning"
+  },
+  "outbounds": [
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "181.214.120.121",
+            "port": 443,
+            "users": [
+              {
+                "encryption": "none",
+                "flow": "xtls-rprx-vision",
+                "id": "e9a26cdb-9557-4575-971b-49ce16f905ac"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "realitySettings": {
+          "fingerprint": "firefox",
+          "publicKey": "1hvOFOrLi0wFaffJzd_0VnH6XVQybLcCqDd_vatXM1A",
+          "serverName": "anytype.io",
+          "shortId": "eb3f70d5c2adb308",
+          "spiderX": ""
+        },
+        "security": "reality"
+      },
+      "tag": "proxy"
+    },
+    {
+      "protocol": "dns",
+      "settings": {
+        "nonIPQuery": "drop"
+      },
+      "tag": "dns-out"
+    },
+    {
+      "protocol": "freedom",
+      "tag": "direct"
+    },
+    {
+      "protocol": "blackhole",
+      "tag": "block"
+    }
+  ],
+  "policy": {
+    "levels": {
+      "0": {
+        "statsUserDownlink": true,
+        "statsUserUplink": true
+      }
+    },
+    "system": {
+      "statsInboundDownlink": true,
+      "statsInboundUplink": true,
+      "statsOutboundDownlink": true,
+      "statsOutboundUplink": true
+    }
+  },
+  "routing": {
+    "domainStrategy": "AsIs",
+    "rules": [
+      {
+        "inboundTag": [
+          "tun-in"
+        ],
+        "network": "udp,tcp",
+        "outboundTag": "dns-out",
+        "port": "53",
+        "type": "field"
+      },
+      {
+        "inboundTag": [
+          "tun-in"
+        ],
+        "network": "udp",
+        "outboundTag": "block",
+        "port": "443",
+        "type": "field"
+      },
+      {
+        "inboundTag": [
+          "tun-in"
+        ],
+        "ip": [
+          "::/0"
+        ],
+        "outboundTag": "block",
+        "type": "field"
+      },
+      {
+        "inboundTag": [
+          "tun-in"
+        ],
+        "outboundTag": "proxy",
+        "type": "field"
+      }
+    ]
+  },
+  "stats": {}
+}

@@ -1,0 +1,30 @@
+# live-w6-config-export-official 2026-12-20T07:33:25Z binary=45dd09351a848b29d8bb678ef2319b95cfec39d01dd683912744918da50306f3
+{
+  "AllowLan": true,
+  "AutomaticallyCheckForUpdates": true,
+  "ConnectionMode": "auto",
+  "DohPrimary": "8.8.8.8",
+  "DohSecondary": "1.1.1.1",
+  "HasExplicitConnectionMode": false,
+  "KillSwitchEnabled": true,
+  "LanguagePreference": "system",
+  "LastSelectedNodeId": null,
+  "LaunchOnStartup": true,
+  "OriginCity": null,
+  "OriginCountry": "ID",
+  "OriginLatitude": null,
+  "OriginLongitude": null,
+  "PreferredProtocol": "Auto",
+  "RecentServerIds": [],
+  "RecommendedProtocols": [
+    "shadowsocks",
+    "shadowsocks_alt",
+    "vmess_tls",
+    "vless_reality",
+    "vless",
+    "vless_grpc",
+    "vmess"
+  ],
+  "StartMinimizedToTray": false,
+  "ThemePreference": "system"
+}

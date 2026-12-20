@@ -1,0 +1,21 @@
+# live-w6-update-verify 2026-12-20T07:33:22Z binary=45dd09351a848b29d8bb678ef2319b95cfec39d01dd683912744918da50306f3 offline Ed25519 real installer
+{
+  "appcast_url_sha_match": true,
+  "error": null,
+  "file": "../PopVPN-Setup-arm64.exe",
+  "item": {
+    "arch": "arm64",
+    "download_url": "https://dl.popvpn.app/windows/PopVPN-Setup-arm64-1.1.6-9.exe?sha=af388737",
+    "file_length": 84077103,
+    "os": "windows-arm64",
+    "short_version": "1.1.6",
+    "title": "Version 1.1.6 (arm64)",
+    "version": "9"
+  },
+  "ok": true,
+  "sha256": "af3887375c8125ac159a71bab8392ec17d51f141b7e4cb69d14a77af26fca0d4",
+  "signature_present": true,
+  "size": 84077103,
+  "verified": true
+}
+EXIT=0

@@ -1,0 +1,6 @@
+1797749217 connect verified transport=vless_reality node=Some(2963) -> prefs/history updated
+1797749217 tunnel/connect ok
+1797749277 mid_session feedback ok
+1797749286 xray exited cleanly
+1797749286 tunnel/disconnect ok (user_action)
+1797749286 connect stop

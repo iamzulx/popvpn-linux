@@ -1,0 +1,9 @@
+[tls] SPKI pin matched: pin[2]
+starting /home/imzx/engagements/popvpn/loot/data/tools/xray/xray run -c /home/imzx/engagements/popvpn/rust/state/xray-config.json (source=v2:loc=NL:transport=vless_reality)
+SOCKS5 inbound: 127.0.0.1:10810
+Xray 26.10.31 (Xray, Penetrates Everything.) a4a3dff (go1.27.3 linux/amd64)
+A unified platform for anti-censorship.
+2026/12/20 12:54:55.065392 [Info] infra/conf/serial: Reading config: &{Name:/home/imzx/engagements/popvpn/rust/state/xray-config.json Format:json}
+2026/12/20 12:54:55.079141 [Warning] common/errors: This feature "nonIPQuery" and "blockTypes" is deprecated, will be removed soon and being migrated to "rules". Please update your config(s) according to release note and documentation before removal.
+2026/12/20 12:54:55.314196 [Warning] core: Xray 26.10.31 started
+2026/12/20 12:55:04.842544 from tcp:127.0.0.1:57462 accepted tcp:ipinfo.io:443 [socks-in -> proxy]

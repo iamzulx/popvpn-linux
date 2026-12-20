@@ -1,0 +1,15 @@
+[tls] SPKI pin matched: pin[2]
+{
+  "ok": true,
+  "sent": {
+    "dispatch_token": "9729466f92c67428f144f887956f364a",
+    "duration_ms": 1200,
+    "failover_depth": null,
+    "node_id": 2988,
+    "origin_country": "ID",
+    "outcome": "ok",
+    "session_duration_sec": null,
+    "stage": "connect",
+    "transport_key": "vless_reality"
+  }
+}

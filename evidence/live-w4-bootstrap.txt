@@ -1,0 +1,35 @@
+[tls] SPKI pin matched: pin[2]
+{
+  "block_reason": null,
+  "changelog": "Fixed a startup crash while loading localization settings; fixed TLS/Reality preflight handshake compatibility, physical NIC detection, IPv4-only Wintun routing, WFP Kill Switch GUIDs, and multi-DNS NRPT failover; added 17-language UI support including RTL layouts.",
+  "clock_offset": 0,
+  "download_url": "https://dl.popvpn.app/windows/PopVPN-Setup.exe",
+  "force_update": false,
+  "is_blocked": false,
+  "latest_version": "1.1.5",
+  "min_version": "1.0.0",
+  "network": {
+    "censorship_tier": "moderate",
+    "client_country": "ID",
+    "prefer_chunked_envelope": false,
+    "prefer_fresh_http1": false,
+    "recommended_mode": "auto"
+  },
+  "ok": true,
+  "rules": {
+    "censorship_tier": "moderate",
+    "client_country": "ID",
+    "prefer_chunked_envelope": false,
+    "prefer_fresh_http1": false,
+    "recommended_mode": "auto"
+  },
+  "server_time": 1797747384,
+  "should_prompt": false,
+  "stored": {
+    "pop.bootstrap.censorship_tier": "moderate",
+    "pop.bootstrap.client_country": "ID",
+    "pop.prefer_chunked_envelope": "false"
+  },
+  "update_available": false,
+  "update_type": "none"
+}

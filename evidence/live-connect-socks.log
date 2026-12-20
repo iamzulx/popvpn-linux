@@ -1,0 +1,16 @@
+[proxychains] config file found: rust/proxychains-tor.conf
+[proxychains] preloading /usr/lib/x86_64-linux-gnu/libproxychains.so.4
+[proxychains] DLL init: proxychains-ng 4.17
+[api] -> POST https://api.popvpn.app/api/v2/connect/resolve (auth_req=true, enc=true)
+[api] signed canonical="POST\n/api/v2/connect/resolve\n\n1797745927\n3\nwin-99374bfca89831eb\nfbe3bd7b40e5410ccf8cdf4f10dcd5832720e670764efcc77f676d54f4744ff9" -> sig=16f25ebcca4e3b619d09abd23abd30bfae7abedf33264c5d0d293dc407a4ae7c
+[proxychains] Strict chain  ...  127.0.0.1:9250  ...  api.popvpn.app:443  ...  OK
+[tls] SPKI pin matched: pin[2]
+[api] <- 200 https://api.popvpn.app/api/v2/connect/resolve (1218 bytes)
+starting /home/imzx/engagements/popvpn/loot/data/tools/xray/xray run -c /home/imzx/engagements/popvpn/rust/state/xray-config.json (source=v2:loc=NL:transport=vless_reality)
+SOCKS5 inbound: 127.0.0.1:10808
+Xray 26.10.31 (Xray, Penetrates Everything.) a4a3dff (go1.27.3 linux/amd64)
+A unified platform for anti-censorship.
+2026/12/20 12:52:10.352527 [Info] infra/conf/serial: Reading config: &{Name:/home/imzx/engagements/popvpn/rust/state/xray-config.json Format:json}
+2026/12/20 12:52:10.369374 [Warning] common/errors: This feature "nonIPQuery" and "blockTypes" is deprecated, will be removed soon and being migrated to "rules". Please update your config(s) according to release note and documentation before removal.
+2026/12/20 12:52:10.542030 [Warning] core: Xray 26.10.31 started
+2026/12/20 12:52:19.791003 from tcp:127.0.0.1:58754 accepted tcp:ipinfo.io:443 [socks-in -> proxy]

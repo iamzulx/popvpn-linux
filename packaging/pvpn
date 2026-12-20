@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# pvpn — 1-command PopVPN CLI wrapper (portable: works from any directory)
+#   pvpn                 -> login (kalau perlu) + connect NL via SOCKS 127.0.0.1:1080
+#   pvpn VN stealth      -> connect lokasi VN, mode stealth
+#   sudo pvpn --tun NL   -> full tunnel popvpn0 + killswitch + DNS takeover (root)
+#   pvpn login | status | servers | logout | ip | help
+#   pvpn <cmd> ...       -> pass-through ke popvpn-cli
+set -euo pipefail
+
+SELF="$(readlink -f "$0")"
+DIR="$(dirname "$SELF")"
+CLI="${POPVPN_CLI:-$DIR/popvpn-cli}"
+export POPVPN_XRAY="${POPVPN_XRAY:-$DIR/xray}"
+SOCKS_ADDR="${PVPN_SOCKS:-127.0.0.1:1080}"
+CREDS="${POPVPN_CREDS:-$DIR/popvpn-account.txt}"
+
+load_creds() {
+  if [ -z "${POPVPN_EMAIL:-}" ] && [ -f "$CREDS" ]; then
+    POPVPN_EMAIL="$(awk -F': ' '/^email:/{print $2}' "$CREDS" | head -1)"
+    POPVPN_PASSWORD="$(awk -F': ' '/^password:/{print $2}' "$CREDS" | head -1)"
+    export POPVPN_EMAIL POPVPN_PASSWORD
+  fi
+  if [ -z "${POPVPN_EMAIL:-}" ] && [ -t 0 ]; then
+    read -r -p "PopVPN email: " POPVPN_EMAIL
+    read -r -s -p "PopVPN password: " POPVPN_PASSWORD; echo
+    export POPVPN_EMAIL POPVPN_PASSWORD
+  fi
+}
+logged_in() { "$CLI" status 2>/dev/null | grep -q 'logged_in=true'; }
+ensure_login() {
+  load_creds
+  if ! logged_in; then
+    echo "[pvpn] belum login -> login..." >&2
+    "$CLI" login >&2 || { echo "[pvpn] login gagal (cek kredensial / koneksi)" >&2; exit 1; }
+  fi
+}
+usage() {
+  cat <<EOF
+pvpn — PopVPN CLI (portable wrapper)
+
+  pvpn                    connect via SOCKS $SOCKS_ADDR (default: NL, vless_reality)
+  pvpn <LOC> [MODE]       contoh: pvpn US:Chicago speed · pvpn NL stealth
+  sudo pvpn --tun <LOC>   full tunnel popvpn0 + killswitch + DNS takeover (root)
+  pvpn login | status | servers | logout | ip
+  pvpn <cmd> ...          pass-through ke popvpn-cli (lihat: pvpn --help-full)
+
+Creds: env POPVPN_EMAIL/POPVPN_PASSWORD, atau file $CREDS, atau ditanya saat login.
+State: ~/.local/state/popvpn (override: POPVPN_STATE_DIR).
+Xray : $DIR/xray (override: POPVPN_XRAY).
+Saat connect: Ctrl+C = disconnect bersih (xray + resolver/firewall di-restore).
+EOF
+}
+is_loc()  { [[ "$1" =~ ^[A-Z]{2}(:[A-Za-z]+)?$ ]]; }
+is_mode() { case "$1" in auto|stealth|speed|fastest|"stealth ultra") return 0;; *) return 1;; esac; }
+
+do_connect() {
+  local kind="$1"; shift
+  local loc="NL" mode="" extra=() args=()
+  for a in "$@"; do
+    if is_loc "$a"; then loc="$a"
+    elif is_mode "$a"; then mode="$a"
+    else extra+=("$a"); fi
+  done
+  ensure_login
+  if [ "$kind" = "tun" ]; then
+    [ "$(id -u)" = 0 ] || { echo "[pvpn] --tun butuh root: sudo $0 --tun ${loc}" >&2; exit 1; }
+    args=(connect --tun --location "$loc" --kill-switch --dns-mode resolved --allow-lan)
+    [ -n "$mode" ] && args+=(--mode "$mode") || args+=(--protocol vless_reality)
+    echo "[pvpn] TUN popvpn0 -> $loc${mode:+ (mode=$mode)} — Ctrl+C untuk disconnect" >&2
+  else
+    args=(connect --socks "$SOCKS_ADDR" --location "$loc")
+    [ -n "$mode" ] && args+=(--mode "$mode") || args+=(--protocol vless_reality)
+    echo "[pvpn] SOCKS $SOCKS_ADDR -> $loc${mode:+ (mode=$mode)} — Ctrl+C untuk disconnect" >&2
+  fi
+  echo "[pvpn] cek: curl --socks5-hostname $SOCKS_ADDR https://ipinfo.io/json   (atau: pvpn ip)" >&2
+  exec "$CLI" "${args[@]}" "${extra[@]}"
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  "")             do_connect socks ;;
+  help|-h|--help) usage; exit 0 ;;
+  --help-full|-H) shift; exec "$CLI" --help "$@" ;;
+  login)          shift; load_creds; exec "$CLI" login "$@" ;;
+  up)             shift; do_connect socks "$@" ;;
+  --tun|tun)      shift; do_connect tun "$@" ;;
+  ip)             exec curl -s --socks5-hostname "$SOCKS_ADDR" --max-time 20 https://ipinfo.io/json ;;
+  status|servers|logout|account|sessions|config|bootstrap|diagnostics|geo|caches|stats|probe|dns|killswitch|update|otp|evict-login|register|heartbeat|feedback|tunnel|ipc-serve|decode-envelope|pin-check|entitlements)
+                  exec "$CLI" "$@" ;;
+  *)
+    if is_loc "$cmd" || is_mode "$cmd"; then
+      do_connect socks "$@"
+    else
+      exec "$CLI" "$@"   # pass-through
+    fi ;;
+esac

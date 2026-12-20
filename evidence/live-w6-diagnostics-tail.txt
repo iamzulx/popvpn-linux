@@ -1,0 +1,17 @@
+# live-w6-diagnostics-tail 2026-12-20T07:33:25Z
+1797749214 connect start pid=398001 source=v2:loc=NL:transport=vless_reality transport=vless_reality
+1797749217 route probe ok=true dns=true tls=true detail=dns ok; tls/443 ok 2046ms
+1797749217 connect verified transport=vless_reality node=Some(2963) -> prefs/history updated
+1797749217 tunnel/connect ok
+1797749277 mid_session feedback ok
+1797749286 xray exited cleanly
+1797749286 tunnel/disconnect ok (user_action)
+1797749286 connect stop
+1797751906 connect start pid=405379 source=v2:loc=NL:transport=vless_reality transport=vless_reality
+1797751909 route probe ok=true dns=true tls=true detail=dns ok; tls/443 ok 2073ms
+1797751909 connect verified transport=vless_reality node=Some(2988) -> prefs/history updated
+1797751910 tunnel/connect ok
+1797751970 mid_session feedback ok
+1797751982 SIGINT/SIGTERM received -> stopping tunnel
+1797751983 tunnel/disconnect ok (user_action)
+1797751983 connect stop

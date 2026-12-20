@@ -1,0 +1,5 @@
+[api] -> GET https://api.popvpn.app/api/v2/servers/envelope (auth_req=true, enc=true)
+[api] signed canonical="GET\n/api/v2/servers/envelope\n\n1797751892\n26\nwin-99374bfca89831ebc8109467f981a251\n" -> sig=f2be61fd7e8e451403fa5edfe3e2901e055c961a2dc7349174d866169192e745
+[tls] SPKI pin matched + chain validated: pin[2]
+[api] <- 200 https://api.popvpn.app/api/v2/servers/envelope (28150 bytes)
+[catalog] applied recommendations: mode=auto origin=Some("ID") protocols=["shadowsocks", "shadowsocks_alt", "vmess_tls", "vless_reality", "vless", "vless_grpc", "vmess"]

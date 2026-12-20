@@ -1,0 +1,26 @@
+{
+  "all_items": null,
+  "arch": "arm64",
+  "current_build": 8,
+  "current_semver": "1.1.5",
+  "current_version": "1.1.5.8",
+  "items": 12,
+  "latest": {
+    "architecture": "arm64",
+    "download_url": "https://dl.popvpn.app/windows/PopVPN-Setup-arm64-1.1.6-9.exe?sha=af388737",
+    "ed25519_signature": "EKyM2lULtRFG1nXYFY9dZrNcE/MuLfxngMxVztxhR3pWUVrWTuLWIuVD41u78bdivWdwZnxCCo1RrkeBgkZHCg==",
+    "file_length": 84077103,
+    "file_type": "application/octet-stream",
+    "is_critical_update": false,
+    "minimum_system_version": "10.0.19041",
+    "operating_system": "windows-arm64",
+    "pub_date": "Fri, 18 Dec 2026 21:46:47 +0000",
+    "release_notes_html": "\n                <h2>PopVPN for Windows 1.1.6 (ARM64)</h2>\n                <ul>\n                    <li>Refined RTL layouts and localization coverage across all 17 supported languages.</li>\n                    <li>Hardened WFP kill switch, NRPT DNS routing, and network recovery stability.</li>\n                    <li>Improved server locations list, system tray flyout, and diagnostics view.</li>\n                </ul>\n            ",
+    "release_notes_link": "",
+    "short_version": "1.1.6",
+    "sparkle_version": "9",
+    "title": "Version 1.1.6 (arm64)"
+  },
+  "ok": true,
+  "update_available": true
+}

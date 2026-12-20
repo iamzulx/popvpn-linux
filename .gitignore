@@ -1,0 +1,9 @@
+target/
+state/
+tor-data/
+popvpn-cli
+dist/
+env
+*.log
+!evidence/*.log
+audit-tmp/

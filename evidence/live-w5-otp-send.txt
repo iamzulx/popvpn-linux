@@ -1,0 +1,14 @@
+[tls] SPKI pin matched: pin[2]
+{
+  "login": "akamai@iamzulx.com",
+  "ok": true,
+  "otp_sent": true,
+  "response": {
+    "cooldown": null,
+    "email_masked": "a****i@iamzulx.com",
+    "expires_in": null,
+    "masked_email": null,
+    "masked_login": null,
+    "message": null
+  }
+}

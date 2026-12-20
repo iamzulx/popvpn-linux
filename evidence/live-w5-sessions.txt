@@ -1,0 +1,10 @@
+[tls] SPKI pin matched: pin[2]
+[
+  {
+    "id": 58027,
+    "device_name": "iamzulx",
+    "platform": null,
+    "last_used_at": null,
+    "is_current": true
+  }
+]

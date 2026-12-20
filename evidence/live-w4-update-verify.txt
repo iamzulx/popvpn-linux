@@ -1,0 +1,19 @@
+{
+  "appcast_url_sha_match": true,
+  "error": null,
+  "file": "PopVPN-Setup-arm64.exe",
+  "item": {
+    "arch": "arm64",
+    "download_url": "https://dl.popvpn.app/windows/PopVPN-Setup-arm64-1.1.6-9.exe?sha=af388737",
+    "file_length": 84077103,
+    "os": "windows-arm64",
+    "short_version": "1.1.6",
+    "title": "Version 1.1.6 (arm64)",
+    "version": "9"
+  },
+  "ok": true,
+  "sha256": "af3887375c8125ac159a71bab8392ec17d51f141b7e4cb69d14a77af26fca0d4",
+  "signature_present": true,
+  "size": 84077103,
+  "verified": true
+}

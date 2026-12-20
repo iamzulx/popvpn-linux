@@ -1,0 +1,21 @@
+{
+  "censorship_tier": "moderate",
+  "city_name": null,
+  "country_code": "NL",
+  "dispatch_token": "2a07fc5c68317b70a72caa2dd7bd9ea5",
+  "display_label": "Apex Reality",
+  "fallback_configs": [
+    {
+      "config": "{\"log\":{\"loglevel\":\"warning\"},\"stats\":{},\"policy\":{\"levels\":{\"0\":{\"statsUserUplink\":true,\"statsUserDownlink\":true}},\"system\":{\"statsInboundUplink\":true,\"statsInboundDownlink\":true,\"statsOutboundUplink\":true,\"statsOutboundDownlink\":true}},\"inbounds\":[{\"tag\":\"tun-in\",\"protocol\":\"tun\",\"settings\":{\"name\":\"tun0\",\"network\":\"tcp,udp\"}}],\"outbounds\":[{\"tag\":\"proxy\",\"protocol\":\"vless\",\"settings\":{\"vnext\":[{\"address\":\"151.245.213.121\",\"port\":443,\"users\":[{\"id\":\"e9a26cdb-9557-4575-971b-49ce16f905ac\",\"encryption\":\"none\",\"flow\":\"xtls-rprx-vision\"}]}]},\"streamSettings\":{\"network\":\"tcp\",\"security\":\"reality\",\"realitySettings\":{\"serverName\":\"anytype.io\",\"fingerprint\":\"firefox\",\"publicKey\":\"1hvOFOrLi0wFaffJzd_0VnH6XVQybLcCqDd_vatXM1A\",\"shortId\":\"eb3f70d5c2adb308\",\"spiderX\":\"\"}}},{\"tag\":\"dns-out\",\"protocol\":\"dns\"},{\"tag\":\"direct\",\"protocol\":\"freedom\"},{\"tag\":\"block\",\"protocol\":\"blackhole\"}],\"dns\":{\"queryStrategy\":\"UseIPv4\",\"servers\":[\"https://1.1.1.1/dns-query\",\"https://8.8.8.8/dns-query\",\"localhost\"]},\"routing\":{\"domainStrategy\":\"AsIs\",\"rules\":[{\"type\":\"field\",\"inboundTag\":[\"tun-in\"],\"port\":\"53\",\"network\":\"udp,tcp\",\"outboundTag\":\"dns-out\"},{\"type\":\"field\",\"inboundTag\":[\"tun-in\"],\"port\":\"443\",\"network\":\"udp\",\"outboundTag\":\"block\"},{\"type\":\"field\",\"inboundTag\":[\"tun-in\"],\"ip\":[\"::/0\"],\"outboundTag\":\"block\"},{\"type\":\"field\",\"inboundTag\":[\"tun-in\"],\"outboundTag\":\"proxy\"}]}}",
+      "display_label": "Apex Reality",
+      "sni": "",
+      "transport_key": "vless_reality"
+    }
+  ],
+  "location_id": "NL",
+  "mode": "stealth",
+  "node_id": 2988,
+  "primary_config": "{\"log\":{\"loglevel\":\"warning\"},\"stats\":{},\"policy\":{\"levels\":{\"0\":{\"statsUserUplink\":true,\"statsUserDownlink\":true}},\"system\":{\"statsInboundUplink\":true,\"statsInboundDownlink\":true,\"statsOutboundUplink\":true,\"statsOutboundDownlink\":true}},\"inbounds\":[{\"tag\":\"tun-in\",\"protocol\":\"tun\",\"settings\":{\"name\":\"tun0\",\"network\":\"tcp,udp\"}}],\"outbounds\":[{\"tag\":\"proxy\",\"protocol\":\"vless\",\"settings\":{\"vnext\":[{\"address\":\"151.245.213.121\",\"port\":443,\"users\":[{\"id\":\"e9a26cdb-9557-4575-971b-49ce16f905ac\",\"encryption\":\"none\",\"flow\":\"xtls-rprx-vision\"}]}]},\"streamSettings\":{\"network\":\"tcp\",\"security\":\"reality\",\"realitySettings\":{\"serverName\":\"anytype.io\",\"fingerprint\":\"firefox\",\"publicKey\":\"1hvOFOrLi0wFaffJzd_0VnH6XVQybLcCqDd_vatXM1A\",\"shortId\":\"eb3f70d5c2adb308\",\"spiderX\":\"\"}}},{\"tag\":\"dns-out\",\"protocol\":\"dns\"},{\"tag\":\"direct\",\"protocol\":\"freedom\"},{\"tag\":\"block\",\"protocol\":\"blackhole\"}],\"dns\":{\"queryStrategy\":\"UseIPv4\",\"servers\":[\"https://1.1.1.1/dns-query\",\"https://8.8.8.8/dns-query\",\"localhost\"]},\"routing\":{\"domainStrategy\":\"AsIs\",\"rules\":[{\"type\":\"field\",\"inboundTag\":[\"tun-in\"],\"port\":\"53\",\"network\":\"udp,tcp\",\"outboundTag\":\"dns-out\"},{\"type\":\"field\",\"inboundTag\":[\"tun-in\"],\"port\":\"443\",\"network\":\"udp\",\"outboundTag\":\"block\"},{\"type\":\"field\",\"inboundTag\":[\"tun-in\"],\"ip\":[\"::/0\"],\"outboundTag\":\"block\"},{\"type\":\"field\",\"inboundTag\":[\"tun-in\"],\"outboundTag\":\"proxy\"}]}}",
+  "protocol_fallback": false,
+  "transport_key": "vless_reality"
+}

@@ -1,0 +1,39 @@
+[package]
+name = "popvpn-cli"
+version = "1.0.0"
+edition = "2021"
+description = "PopVPN protocol rebuild for Linux x86_64 (offline-first, wave3)"
+license = "MIT"
+
+[lib]
+name = "popvpn_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "popvpn-cli"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+aes-gcm = "0.10"
+hmac = "0.12"
+sha2 = "0.10"
+ed25519-dalek = "2"
+base64 = "0.22"
+rand = "0.8"
+flate2 = "1"
+hex = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-webpki = { version = "0.103", default-features = false, features = ["ring", "std"] }
+libc = "0.2"
+webpki-roots = "0.26"
+url = "2"
+httpdate = "1"
+
+[profile.release]
+opt-level = 2
+debug = false
+strip = true

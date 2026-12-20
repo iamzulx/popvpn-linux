@@ -1,0 +1,7 @@
+[tls] SPKI pin matched: pin[2]
+{
+  "duration_seconds": null,
+  "ok": true,
+  "reason": "user_action",
+  "tunnel_disconnect": true
+}

@@ -1,0 +1,4 @@
+[api] -> GET https://api.popvpn.app/api/v2/servers/envelope (auth_req=true, enc=true)
+[api] signed canonical="GET\n/api/v2/servers/envelope\n\n1797753143\n33\nwin-99374bfca89831ebc8109467f981a251\n" -> sig=59d7263c12cacdeb2dedfd3173906241d49f80c8840b62646ec025f4ff573102
+[tls] SPKI pin matched + chain validated: pin[2]
+[api] <- 200 https://api.popvpn.app/api/v2/servers/envelope (27998 bytes)

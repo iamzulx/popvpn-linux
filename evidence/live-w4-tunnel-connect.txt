@@ -1,0 +1,7 @@
+[tls] SPKI pin matched: pin[2]
+{
+  "node_id": 2988,
+  "ok": true,
+  "protocol_name": "vless_reality",
+  "tunnel_connect": true
+}

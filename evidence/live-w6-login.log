@@ -1,0 +1,14 @@
+# live-w6-login 2026-12-20T07:31:01Z binary=45dd09351a848b29d8bb678ef2319b95cfec39d01dd683912744918da50306f3 state=rust/state direct-ID default(strict-pin)
+[api] -> POST https://api.popvpn.app/api/v1/auth/login (auth_req=false, enc=true)
+[tls] SPKI pin matched + chain validated: pin[2]
+[api] <- 200 https://api.popvpn.app/api/v1/auth/login (442 bytes)
+{
+  "account_number": "4520149277236087",
+  "device_id_last6": "81a251",
+  "expires_at": "2026-12-20T08:31:22+00:00",
+  "has_active_subscription": true,
+  "logged_in": true,
+  "refresh_token_last6": "ps/jb5",
+  "token_last6": "4f5d7e"
+}
+EXIT=0

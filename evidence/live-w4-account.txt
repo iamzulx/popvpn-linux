@@ -1,0 +1,39 @@
+[tls] SPKI pin matched: pin[2]
+{
+  "account": {
+    "account_number": "4520149277236087",
+    "active_subscription": {
+      "expires_at": "2027-06-18T03:45:33Z",
+      "plan_name": null,
+      "source": "promo"
+    },
+    "created_at": "2026-12-20T03:45:27Z",
+    "credit_balance_cents": 0,
+    "email": "akamai@iamzulx.com",
+    "has_active_subscription": true,
+    "has_email": true,
+    "has_password": true,
+    "has_pending_email": false,
+    "is_active": true,
+    "is_email_verified": true,
+    "pending_email": null,
+    "referral_code": "YEYJ-T6S7"
+  },
+  "entitlements": {
+    "allowed_platforms": [
+      "ANDROID",
+      "IOS",
+      "WINDOWS",
+      "MACOS",
+      "LINUX"
+    ],
+    "expires_at": "2027-06-18T03:45:33Z",
+    "is_active": null,
+    "is_premium": true,
+    "max_devices": null,
+    "may_connect": true,
+    "plan_name": "Promotional premium",
+    "tier": null
+  },
+  "ok": true
+}
